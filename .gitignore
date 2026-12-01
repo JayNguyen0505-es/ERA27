@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv*/
+data/
+logs/
+magnitude/outputs/
+shaking/outputs/
+*.pt
+*.hdf5
+*.mseed
+results/**/*.csv.gz
+.DS_Store
