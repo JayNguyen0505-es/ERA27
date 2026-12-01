@@ -10,3 +10,4 @@ shaking/outputs/
 *.mseed
 results/**/*.csv.gz
 .DS_Store
+.artifact/
