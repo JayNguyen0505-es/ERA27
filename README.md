@@ -5,7 +5,7 @@ Phần nghiên cứu tập trung của nhóm USTH ERA (VAST-Earthquake 4.0, hạ
 **Câu hỏi:** khi hệ thống báo "M 3,2 ± 0,1", khoảng ± đó có đáng tin không khi chỉ còn k = 2, 3, 5, 10 trạm,
 và khi dùng mô hình ở một vùng mới? Nếu không, cần bao nhiêu trận địa phương để hiệu chỉnh lại?
 
-Kết quả và giải thích: [`results/SUMMARY_VI.md`](results/SUMMARY_VI.md) (1 trang), [`results/REPORT.md`](results/REPORT.md) (đầy đủ).
+Kết quả và giải thích: [`results/SUMMARY_VI.md`](results/SUMMARY_VI.md) (1 trang), [`results/REPORT.md`](results/REPORT.md)
 
 ## Cấu trúc thư mục
 
