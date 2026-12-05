@@ -55,9 +55,7 @@ python -m unittest discover -s shaking/tests
 python magnitude/e2e_selftest.py
 ```
 
-BSSA14 cần OpenQuake (`pip install --no-deps openquake.engine` rồi các thư viện nó báo thiếu); trên Linux ARM có thể thiếu GDAL.
-
-Luồng đầy đủ (trên máy có GPU):
+Luồng (trên máy có GPU):
 
 ```
 python magnitude/e2e_fetch.py --region ridgecrest
