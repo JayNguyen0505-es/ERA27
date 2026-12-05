@@ -68,5 +68,3 @@ python magnitude/local_data_curve.py --source magnitude/outputs/magnitude/AQ2009
 python shaking/magnitude_to_shaking.py --events magnitude/outputs/calibration/transfer_ridgecrest/events.csv.gz --out magnitude/outputs/calibration/transfer_ridgecrest/shaking
 python results/make_tables.py
 ```
-
-Các script trong `scripts/dgx/` là hàng đợi đã dùng trên DGX Spark; mọi job đi qua `guard.sh` (chờ đủ RAM, một job train GPU một lúc, dừng job của mình nếu RAM thấp).
