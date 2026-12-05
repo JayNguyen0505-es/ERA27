@@ -1,7 +1,5 @@
 # ERA27 - Độ bất định của độ lớn động đất khi mạng trạm thưa và khi chuyển vùng
 
-Phần nghiên cứu tập trung của nhóm USTH ERA (VAST-Earthquake 4.0, hạng mục 5.1.1, có kiểm tra hệ quả cho 5.1.2).
-
 **Câu hỏi:** khi hệ thống báo "M 3,2 ± 0,1", khoảng ± đó có đáng tin không khi chỉ còn k = 2, 3, 5, 10 trạm,
 và khi dùng mô hình ở một vùng mới? Nếu không, cần bao nhiêu trận địa phương để hiệu chỉnh lại?
 
