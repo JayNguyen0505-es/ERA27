@@ -34,7 +34,7 @@ ERA27/
 └── docs/METHOD.md             phương pháp và bản đồ code
 ```
 
-## Dữ liệu (công khai, không nằm trong repo)
+## Dữ liệu (công khai)
 
 | Bộ dữ liệu | Dùng cho | Nguồn |
 |---|---|---|
