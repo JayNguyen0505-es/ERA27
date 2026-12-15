@@ -14,13 +14,14 @@ from calib.io import STD_COLUMNS, load_table
 from calib.metrics import summarize
 from calib.study import run_study, split_by_time
 
-METRICS = ["coverage", "mean_width", "interval_score"]
+METRICS = ["coverage", "mean_width", "interval_score", "frac_infinite"]
 GROUPS = ["n", "scheme", "method", "k", "mode"]
 SCHEMES = ("source_only", "target_only", "source_plus_target")
 
 
 def _init_worker(source, early, test, early_ids, options):
-    global _worker_data
+    global _worker_data, _subset_cache, _feature_cache
+    _subset_cache, _feature_cache = {}, {}
     _worker_data = source, early, test, early_ids, options
 
 
@@ -40,7 +41,7 @@ def _run_trial(trial):
         if options.station_terms:
             terms = fit_station_terms(cal)
             cal, evaluation = apply_station_terms(cal, terms), apply_station_terms(test, terms)
-        events, _ = run_study(cal, evaluation, options.ks, options.modes, n_rep=1, seed=options.seed)
+        events, _ = run_study(cal, evaluation, options.ks, options.modes, n_rep=1, seed=options.seed, subset_cache=_subset_cache, feature_cache=_feature_cache)
         results.append(summarize(events, ("method", "k", "mode"))[["method", "k", "mode", *METRICS]]
                        .assign(n=n, rep=rep, scheme=scheme))
     return pd.concat(results, ignore_index=True)
@@ -93,7 +94,7 @@ def _plot(curve, out):
 
 
 def _load_region(paths, estimator, region):
-    table = pd.concat([load_table(path, estimator).reindex(columns=STD_COLUMNS) for path in paths],
+    table = pd.concat([load_table(path, estimator) for path in paths],
                       ignore_index=True)
     # Event identifiers may be local to each catalog. Keep regions distinct when pooling.
     return table.assign(event_id=region + ":" + table["event_id"])
@@ -132,7 +133,7 @@ def main(argv=None):
         _init_worker(*worker_args)
         raw = pd.concat(map(_run_trial, trials), ignore_index=True)
     else:
-        with mp.Pool(min(args.workers, len(trials)), initializer=_init_worker, initargs=worker_args) as pool:
+        with mp.get_context("spawn").Pool(min(args.workers, len(trials)), initializer=_init_worker, initargs=worker_args) as pool:
             raw = pd.concat(pool.imap(_run_trial, trials), ignore_index=True)
     raw = raw[[*GROUPS[:1], "rep", *GROUPS[1:], *METRICS]]
     aggregations = {}

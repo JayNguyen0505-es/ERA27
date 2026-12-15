@@ -15,6 +15,7 @@ columns
 Modules:
     aggregate   event estimate + shared-error (random-effects) model and its maximum-likelihood fit
     conformal   split / Mondrian / adaptive conformal quantiles
+    conditional quality-dependent normalized, CQR and Mondrian intervals
     dropout     station subsets: random k, or k stations on one side of the event
     metrics     coverage, width, interval score
     io          converters from train_magnitude.py and e2e outputs into station tables

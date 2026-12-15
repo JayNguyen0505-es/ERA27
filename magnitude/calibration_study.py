@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from calib.aggregate import apply_station_terms, fit_station_terms  # noqa: E402
 from calib.io import load_table  # noqa: E402
-from calib.metrics import bootstrap_summary, summarize  # noqa: E402
+from calib.metrics import bootstrap_summary, conditional_summary, summarize  # noqa: E402
 from calib.study import first_n_events, run_study, split_by_time  # noqa: E402
 
 
@@ -115,6 +115,7 @@ def main(argv=None):
     by_k = summarize(events, ("method", "k", "mode"), a.alpha)
     summary.to_csv(out / "summary.csv", index=False)
     by_k.to_csv(out / "summary_by_k.csv", index=False)
+    conditional_summary(events, alpha=a.alpha).to_csv(out / "summary_conditional.csv", index=False)
     bootstrap_summary(events, ("method", "k", "mode"), a.alpha, a.n_boot, a.seed).to_csv(
         out / "summary_by_k_ci.csv", index=False)
     events.to_csv(out / "events.csv.gz", index=False)

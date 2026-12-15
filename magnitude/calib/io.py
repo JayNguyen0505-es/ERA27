@@ -47,7 +47,7 @@ def from_train_predictions(path, estimator="dl"):
     else:
         out["azimuth"] = np.nan
     out["estimator"] = estimator
-    for c in ("dist_km", "log_amp_z", "log_amp_n", "log_amp_e", "channel", "mag_type"):
+    for c in ("snr", "hyp_km", "dist_km", "log_amp_z", "log_amp_n", "log_amp_e", "channel", "mag_type"):
         if c in df:
             out[c] = df[c]
     return out[STD_COLUMNS + [c for c in out.columns if c not in STD_COLUMNS]]

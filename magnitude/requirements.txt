@@ -2,6 +2,7 @@ numpy>=1.26,<3
 obspy>=1.4,<2
 pandas>=2.1
 scipy>=1.11
+scikit-learn>=1.1
 matplotlib>=3.8
 openpyxl>=3.1
 # deep-learning pickers and the magnitude model (seisbench, torch)

@@ -85,3 +85,27 @@ def bootstrap_summary(events, by, alpha=0.05, n_boot=1000, seed=0):
         rows.append(row)
     columns = [*by, *(col for metric in metrics for col in (metric, f"{metric}_lo", f"{metric}_hi"))]
     return pd.DataFrame(rows, columns=columns)
+
+
+def conditional_summary(events, by=("method", "k", "mode"), alpha=0.05):
+    """Coverage/width by label-free quality terciles, plus worst tercile coverage.
+
+    Boundaries use unique test subsets (shared by all methods), not labels.
+    Missing values form an explicit group and are included in the worst group.
+    Tied feature values are never arbitrarily separated.
+    """
+    pieces = []
+    for feature in ("snr_median", "m_naive", "spread"):
+        if feature not in events or not events[feature].notna().any():
+            continue
+        e = events.copy()
+        keys = [c for c in ("event_id", "k", "mode", "rep") if c in e]
+        values = e.drop_duplicates(keys)[feature].dropna()
+        edges = np.unique(np.quantile(values, [1/3, 2/3]))
+        e["tercile"] = np.where(e[feature].notna(), np.searchsorted(edges, e[feature], side="right"), -1)
+        result = summarize(e, (*by, "tercile"), alpha)
+        result["feature"] = "m_hat" if feature == "m_naive" else feature
+        result["worst_tercile_coverage"] = result.groupby(list(by))["coverage"].transform("min")
+        pieces.append(result)
+    return pd.concat(pieces, ignore_index=True) if pieces else pd.DataFrame(
+        columns=[*by, "tercile", "feature", "coverage", "mean_width", "worst_tercile_coverage"])
