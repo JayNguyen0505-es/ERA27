@@ -100,7 +100,8 @@ def _event_arrivals(name, client, cat, max_events=3000, max_failures=10):
     return out
 
 
-def fetch_catalog(clients, region, start, end, minmag, out_dir, day_chunks=True, per_event_arrivals=True):
+def fetch_catalog(clients, region, start, end, minmag, out_dir, day_chunks=True, per_event_arrivals=True,
+                  request_arrivals=True):
     """Query the first provider that returns events, day by day, with analyst arrivals.
 
     Services that reject ``includearrivals`` on a search (INGV) are queried again event by event.
@@ -122,7 +123,10 @@ def fetch_catalog(clients, region, start, end, minmag, out_dir, day_chunks=True,
             kw = dict(starttime=t1, endtime=t2, minlatitude=minlat, maxlatitude=maxlat, minlongitude=minlon,
                       maxlongitude=maxlon, minmagnitude=minmag, orderby="time-asc")
             try:
-                part = client.get_events(includearrivals=True, **kw)
+                if request_arrivals:
+                    part = client.get_events(includearrivals=True, **kw)
+                else:
+                    part = client.get_events(**kw)
             except FDSNNoDataException:
                 continue
             except Exception as exc:  # some services reject includearrivals on searches; retry without
@@ -304,7 +308,13 @@ def fetch_waveforms(clients, stations, start, end, out_dir, chunk_s=3600, retrie
 
 def run_fetch(region, start, end, out_dir, n_stations=None, bands=None, provider=None, catalog_minmag=None,
               clients=None, skip_waveforms=False, min_spacing_km=0.0, only="all", retry_missing=False):
-    """Full download for one region; ``clients`` = {name: client} injects test doubles."""
+    """Full download for one region; ``clients`` = {name: client} injects test doubles.
+
+    ``skip_waveforms`` is a metadata dry run: retain arrivals returned by default,
+    but do not request search arrivals or perform per-event arrival enrichment.
+    A subsequent full fetch (or ``only="catalog"`` without ``skip_waveforms``)
+    enriches the catalogue with those analyst arrivals.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     provider = provider or region["provider"]
@@ -334,7 +344,8 @@ def run_fetch(region, start, end, out_dir, n_stations=None, bands=None, provider
     if only in ("all", "catalog"):
         cat_clients = [(name, client(name)) for name in region.get("catalog_providers", [provider])]
         fetch_catalog(cat_clients, region, start, end,
-                      region.get("catalog_minmag", 0.5) if catalog_minmag is None else catalog_minmag, out_dir)
+                      region.get("catalog_minmag", 0.5) if catalog_minmag is None else catalog_minmag, out_dir,
+                      per_event_arrivals=not skip_waveforms, request_arrivals=not skip_waveforms)
     meta = {"region": region["id"], "region_name": region.get("name", ""), "start": str(start), "end": str(end),
             "provider": provider, "bands": bands, "n_stations": int(len(stations)), "bbox": region["bbox"],
             "network_centre": network_centre(stations)}

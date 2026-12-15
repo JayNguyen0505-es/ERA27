@@ -1,0 +1,166 @@
+{
+  "verified_date_utc": "2026-12-15",
+  "python": "~/era-paper/.venv-mac/bin/python",
+  "obspy_version": "1.5.2",
+  "ssl_cert_file": "certifi.where() (system Python default CA bundle missing)",
+  "distance_method": "local planar approximation around reference_lat_lon",
+  "waveform_size_estimate": "sample bytes * 20 stations * 72 hours * 12 five-minute intervals / 1e9",
+  "new_regions": {
+    "marradi_2023": {
+      "candidate_stations": 29,
+      "within_150_km": 29,
+      "reference_lat_lon": [
+        44.06,
+        11.59
+      ],
+      "max_station_distance_km": 86.65,
+      "candidate_sample_rates_hz": [
+        100.0,
+        200.0
+      ],
+      "channels_without_response": 0,
+      "waveform_request_start": "2023-09-18T00:00:00",
+      "waveform_request_duration_s": 300,
+      "waveform_trace_ids": [
+        "IV.APEC..HHE",
+        "IV.APEC..HHN",
+        "IV.APEC..HHZ"
+      ],
+      "waveform_sample_rates_hz": [
+        100.0
+      ],
+      "waveform_bytes": 116224,
+      "waveform_sha256": "37e842cae93b77d739f72a0d4efc8cbdd8997a9c54776e3c4cd7a95c514bb332",
+      "estimated_20_station_72h_gb": 2.01,
+      "dry_run_events": 265,
+      "dry_run_mag_types": {
+        "ML": 259,
+        "Md": 4,
+        "Mw": 2
+      },
+      "dry_run_arrivals": 0,
+      "selected_stations": 20,
+      "dry_run_command": "python magnitude/e2e_fetch.py --region marradi_2023 --skip-waveforms --out /tmp/marradi_2023_metadata",
+      "dry_run_exit_code": 0,
+      "dry_run_stdout": "[marradi_2023] 2023-09-18T00:00:00 -> 2023-09-21T00:00:00, provider INGV, bands ['HH', 'EH', 'HN'], 20 stations\n  29 candidate stations -> 20 selected; bands used: {'HH': 12, 'EH': 7, 'HN': 1}\ncatalogue (INGV): 265 events, 0 analyst arrivals\ndone: /tmp/marradi_2023_metadata\n",
+      "sample_event": {
+        "id": "36163811",
+        "picks": 795,
+        "preferred_origin_ps_arrivals": 363
+      }
+    },
+    "calipatria_2021": {
+      "candidate_stations": 46,
+      "within_150_km": 46,
+      "reference_lat_lon": [
+        33.17,
+        -115.63
+      ],
+      "max_station_distance_km": 112.24,
+      "candidate_sample_rates_hz": [
+        100.0,
+        200.0
+      ],
+      "channels_without_response": 0,
+      "waveform_request_start": "2021-06-05T00:00:00",
+      "waveform_request_duration_s": 300,
+      "waveform_trace_ids": [
+        "CI.ACP..HHE",
+        "CI.ACP..HHN",
+        "CI.ACP..HHZ"
+      ],
+      "waveform_sample_rates_hz": [
+        100.0
+      ],
+      "waveform_bytes": 98304,
+      "waveform_sha256": "38b4b8aa6e5944947000f9bc11b23857ade37cc4fb8713ab2a5e9687c4243490",
+      "estimated_20_station_72h_gb": 1.7,
+      "dry_run_events": 1555,
+      "dry_run_mag_types": {
+        "Ml": 1542,
+        "Mw": 13
+      },
+      "dry_run_arrivals": 0,
+      "selected_stations": 20,
+      "dry_run_command": "python magnitude/e2e_fetch.py --region calipatria_2021 --skip-waveforms --out /tmp/calipatria_2021_metadata",
+      "dry_run_exit_code": 0,
+      "dry_run_stdout": "[calipatria_2021] 2021-06-05T00:00:00 -> 2021-06-08T00:00:00, provider SCEDC, bands ['HH', 'EH', 'HN'], 20 stations\n  46 candidate stations -> 20 selected; bands used: {'HH': 17, 'HN': 3}\ncatalogue (SCEDC): 1555 events, 0 analyst arrivals\ndone: /tmp/calipatria_2021_metadata\n",
+      "sample_event": {
+        "id": "39929128",
+        "picks": 37,
+        "preferred_origin_ps_arrivals": 37
+      }
+    },
+    "kawerau_2023": {
+      "candidate_stations": 69,
+      "within_150_km": 68,
+      "reference_lat_lon": [
+        -38.1,
+        176.67
+      ],
+      "max_station_distance_km": 152.58,
+      "candidate_sample_rates_hz": [
+        100.0,
+        200.0
+      ],
+      "channels_without_response": 0,
+      "waveform_request_start": "2023-03-18T00:00:00",
+      "waveform_request_duration_s": 300,
+      "waveform_trace_ids": [
+        "NZ.ALRZ.10.EHE",
+        "NZ.ALRZ.10.EHN",
+        "NZ.ALRZ.10.EHZ"
+      ],
+      "waveform_sample_rates_hz": [
+        100.0
+      ],
+      "waveform_bytes": 167936,
+      "waveform_sha256": "fd7aef22d727edd0be19c7ea9b920a5eabdc22b58baf60e89b4b65fe84b462ad",
+      "estimated_20_station_72h_gb": 2.9,
+      "dry_run_events": 676,
+      "dry_run_mag_types": {
+        "MLv": 661,
+        "M": 15
+      },
+      "dry_run_arrivals": 23027,
+      "selected_stations": 20,
+      "dry_run_command": "python magnitude/e2e_fetch.py --region kawerau_2023 --skip-waveforms --out /tmp/kawerau_2023_metadata",
+      "dry_run_exit_code": 0,
+      "dry_run_stdout": "[kawerau_2023] 2023-03-18T00:00:00 -> 2023-03-21T00:00:00, provider GEONET, bands ['HH', 'EH', 'HN'], 20 stations\n  69 candidate stations -> 20 selected; bands used: {'EH': 11, 'HH': 6, 'HN': 3}\ncatalogue (GEONET): 676 events, 23027 analyst arrivals\ndone: /tmp/kawerau_2023_metadata\n",
+      "sample_event": {
+        "id": "2023p205408",
+        "picks": 86,
+        "preferred_origin_ps_arrivals": 64
+      }
+    }
+  },
+  "existing_public_regions_text_catalogue": {
+    "central_italy": {
+      "events": 717,
+      "mag_types": {
+        "ML": 706,
+        "Md": 10,
+        "Mw": 1
+      },
+      "stations": 46
+    },
+    "ridgecrest": {
+      "events": 1450,
+      "mag_types": {
+        "l": 1442,
+        "lr": 2,
+        "w": 6
+      },
+      "stations": 23
+    },
+    "marche_2022": {
+      "events": 298,
+      "mag_types": {
+        "ML": 293,
+        "Mw": 4,
+        "Md": 1
+      },
+      "stations": 31
+    }
+  }
+}

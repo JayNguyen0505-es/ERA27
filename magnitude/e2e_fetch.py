@@ -33,7 +33,8 @@ def main(argv=None):
     p.add_argument("--bands", nargs="+", help="instrument codes in priority order, e.g. HH EH HN, or HN only")
     p.add_argument("--min-spacing-km", type=float, default=0.0)
     p.add_argument("--catalog-minmag", type=float)
-    p.add_argument("--skip-waveforms", action="store_true", help="catalogue and stations only (quick check)")
+    p.add_argument("--skip-waveforms", action="store_true",
+                   help="catalogue and stations only; do not request analyst arrivals (quick check)")
     p.add_argument("--only", default="all", choices=["all", "catalog", "waveforms"],
                    help="redo only the catalogue (+ analyst arrivals) or only the waveforms of an existing run folder")
     p.add_argument("--retry-missing", action="store_true", help="forget .nodata markers and request those hours again")

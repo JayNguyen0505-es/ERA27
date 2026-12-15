@@ -16,7 +16,7 @@ ERA27/
 │   ├── e2e/                   tải dữ liệu FDSN, pipeline cả chuỗi, độ lớn Wood–Anderson (ML), chấm điểm
 │   ├── loc/                   liên kết pha và định vị (dùng để có vị trí tự động)
 │   ├── calib/                 mô hình sai số chung, conformal, bớt trạm, thước đo độ phủ
-│   ├── config/regions.json    4 vùng thử nghiệm: miền Trung Ý 2016, Ridgecrest 2019, Marche 2022, Tây Bắc
+│   ├── config/regions.json    7 vùng: 6 vùng FDSN công khai và Tây Bắc Việt Nam (dữ liệu địa phương)
 │   ├── tests/                 test tự động (38 test)
 │   ├── train_magnitude.py     train mô hình độ lớn (AQ2009GM, InstanceGM)
 │   ├── e2e_fetch.py           tải catalogue, trạm, sóng liên tục cho một vùng
@@ -42,6 +42,7 @@ ERA27/
 | InstanceGM (Ý 2005–2020) | train mô hình thứ hai | SeisBench |
 | Miền Trung Ý 15–17/11/2016, Marche 9–11/11/2022 | test chuyển vùng | [INGV FDSN](https://webservices.ingv.it/) |
 | Ridgecrest 15–17/7/2019 | test khác quốc gia | [SCEDC FDSN](https://service.scedc.caltech.edu/) |
+| Marradi 18–21/9/2023, Calipatria 5–8/6/2021, Kawerau 18–21/3/2023 | test chuyển vùng sau 2020 | [Nguồn, kiểm chứng và trích dẫn](docs/data_sources.md) |
 
 Dữ liệu sóng được tải về `data/e2e/<vùng>/` bằng `magnitude/e2e_fetch.py`; bộ dữ liệu SeisBench tải tự động vào `~/.seisbench`.
 

@@ -115,6 +115,25 @@ class EvaluateTests(unittest.TestCase):
 
 
 class FetchFallbackTests(unittest.TestCase):
+    def test_metadata_dry_run_does_not_query_each_event(self):
+        from unittest.mock import patch
+
+        from e2e.fake_fdsn import FakeFDSN
+        from e2e.fetch import run_fetch
+
+        region = get_region("central_italy")
+        fake = FakeFDSN(region, velocity_model(region), "2020-01-01", "2020-01-01T01:00:00",
+                        n_events=4, seed=3, reject_search_arrivals=True)
+        with tempfile.TemporaryDirectory() as d, patch.object(fake, "get_events", wraps=fake.get_events) as query:
+            run_fetch(region, "2020-01-01", "2020-01-01T01:00:00", d,
+                      clients={"INGV": fake}, skip_waveforms=True)
+            self.assertEqual(len(pd.read_csv(Path(d) / "events.csv")), 4)
+            self.assertTrue((Path(d) / "inventory.xml").exists())
+            self.assertFalse((Path(d) / "waveforms").exists())
+            self.assertEqual(query.call_count, 1)  # catalogue-only search
+            self.assertNotIn("includearrivals", query.call_args.kwargs)
+            self.assertFalse(any("eventid" in call.kwargs for call in query.call_args_list))
+
     def test_per_event_arrivals_and_per_station_waveforms(self):
         from e2e.fake_fdsn import FakeFDSN
         from e2e.fetch import run_fetch
