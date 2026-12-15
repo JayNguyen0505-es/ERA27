@@ -5,6 +5,7 @@ set -u
 cd "$(dirname "$0")/../.."
 source .venv/bin/activate
 MEM_CAP="${MEM_CAP:-24G}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
 G() { local name="$1"; shift; bash scripts/dgx/guard.sh "$name" systemd-run --user --scope -q -p MemoryMax="$MEM_CAP" "$@"; }
 MAG=magnitude/outputs/magnitude
 NEW="marradi_2023 calipatria_2021 kawerau_2023"
