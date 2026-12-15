@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from calib.aggregate import apply_station_terms, fit_station_terms
-from calib.io import STD_COLUMNS, load_table
+from calib.io import load_table
 from calib.metrics import summarize
 from calib.study import run_study, split_by_time
 

@@ -7,7 +7,7 @@ import pandas as pd
 import torch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from dl.magnet import build_model
-from finetune_magnitude import main, freeze_model, WindowCollector, train_head
+from finetune_magnitude import main, freeze_model
 from e2e.fake_fdsn import FakeFDSN
 from e2e.fetch import run_fetch
 from e2e.regions import get_region, velocity_model
