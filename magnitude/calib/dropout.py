@@ -25,6 +25,7 @@ class Event:
     mu: np.ndarray
     sd: np.ndarray
     azimuth: np.ndarray
+    stations: pd.DataFrame | None = None
 
 
 def events_from_table(df):
@@ -38,7 +39,7 @@ def events_from_table(df):
     out = []
     for eid, g in df.groupby("event_id", sort=False):
         out.append(Event(str(eid), float(g["m_true"].iloc[0]), float(pd.to_numeric(g["time"], errors="coerce").iloc[0]),
-                         g["m_pred"].to_numpy(float), g["_sd"].to_numpy(float), g["azimuth"].to_numpy(float)))
+                         g["m_pred"].to_numpy(float), g["_sd"].to_numpy(float), g["azimuth"].to_numpy(float), g.reset_index(drop=True)))
     out.sort(key=lambda e: (np.inf if not np.isfinite(e.time) else e.time, e.event_id))
     return out
 

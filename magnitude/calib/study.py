@@ -13,6 +13,9 @@ Methods (alpha = 0.05 unless set):
     shared_gauss    shared-error model fitted by maximum likelihood: (m - b) +- 1.96 sqrt(tau^2 + s^2/sum w)
     shared_conf     shared-error variance, conformal factor pooled over k
     shared_mondrian shared-error variance, conformal factor per k (conditional coverage per k)
+    cond_norm       event-split normalized conformal with a quality-dependent scale
+    cond_cqr        event-split conformalized gradient-boosted residual quantiles
+    cond_mondrian   event-split k/mode x SNR-tercile conformal widths
     shared_aci      shared-error variance, adaptive conformal along the test sequence (online; optional)
 
 Calibration scores are computed on calibration events subsampled with the same k / dropout modes as
@@ -27,39 +30,74 @@ from scipy.stats import norm
 
 from .aggregate import SharedErrorModel, fit_shared_error, intraclass_correlation, ivw, naive_event
 from .conformal import MondrianQuantiles, adaptive_conformal, conformal_quantile
+from .conditional import ConditionalIntervals, event_features, station_feature_arrays
 from .dropout import events_from_table, subsets
 
 METHODS = ["naive", "naive_conf", "const_conf", "naive_conf_bc", "const_conf_bc", "const_mondrian_bc", "shared_gauss", "shared_conf",
-           "shared_mondrian"]
+           "shared_mondrian", "cond_norm", "cond_cqr", "cond_mondrian"]
 
 
 def _has_sd(table):
     return "sd" in table and pd.to_numeric(table["sd"], errors="coerce").notna().any()
 
 
-def subset_rows(events, has_sd, model, ks, modes, n_rep, seed):
+def subset_rows(events, has_sd, model, ks, modes, n_rep, seed, feature_cache=None):
     """One row per subset: naive and shared-error centres/variances."""
     rows = []
     for ev, k, mode, rep, pos in subsets(events, ks, modes, n_rep, seed):
         mu, sd = ev.mu[pos], ev.sd[pos]
         m_n, v_n = naive_event(mu, sd, has_sd)
         m_s, v_s = model.event(mu, sd)
+        if not hasattr(ev, "_features"):
+            ev._features = station_feature_arrays(ev.stations)
+        if feature_cache is None:
+            features = event_features(ev._features, m_n, v_s, positions=pos)
+        else:
+            if not hasattr(ev, "_feature_key"):
+                import hashlib
+                ev._feature_key = hashlib.sha256(
+                    pd.util.hash_pandas_object(ev.stations, index=False).values.tobytes()).digest()
+            key = (ev._feature_key, tuple(ev.stations.columns), tuple(pos), has_sd)
+            if key not in feature_cache:
+                if len(feature_cache) >= 150_000:
+                    feature_cache.pop(next(iter(feature_cache)))
+                feature_cache[key] = event_features(ev._features, m_n, positions=pos)
+            features = {**feature_cache[key], "v_shared": v_s}
         rows.append({"event_id": ev.event_id, "time": ev.time, "m_true": ev.m_true, "k": str(k), "mode": mode,
                      "rep": rep, "n_sta": len(pos), "m_naive": m_n, "v_naive": v_n, "m_shared": m_s, "v_shared": v_s,
-                     "m_median": float(np.median(mu))})
+                     "v_independent": float(1 / np.sum(1 / sd**2)), "m_median": float(np.median(mu)),
+                     **features})
     return pd.DataFrame(rows)
 
 
 def run_study(cal, test, ks=(3, 5, 10, "all"), modes=("random",), n_rep=3, alpha=0.05, seed=0,
-              fit_bias=True, adaptive=False, aci_gamma=0.005, min_group=50):
+              fit_bias=True, adaptive=False, aci_gamma=0.005, min_group=50, subset_cache=None, feature_cache=None):
     """Returns (events, info): one row per (subset, method) with lo/hi, and the fitted parameters."""
     has_sd = _has_sd(cal) and _has_sd(test)
     if not has_sd:  # classical ML: equal weights everywhere
         cal, test = cal.assign(sd=np.nan), test.assign(sd=np.nan)
     model = fit_shared_error(cal, fit_bias=fit_bias)
     cal_ev, test_ev = events_from_table(cal), events_from_table(test)
-    c = subset_rows(cal_ev, has_sd, model, ks, modes, n_rep, seed)
-    t = subset_rows(test_ev, has_sd, model, ks, modes, n_rep, seed + 1)
+    def rows_for(table, ev, subset_seed):
+        # Curve trials reuse the same test subsets. Cache only label/feature rows;
+        # shared-error parameters are always recomputed from this trial's calibration.
+        if subset_cache is None:
+            return subset_rows(ev, has_sd, model, ks, modes, n_rep, subset_seed, feature_cache)
+        import hashlib
+        digest = hashlib.sha256(pd.util.hash_pandas_object(table, index=True).values.tobytes()).digest()
+        key = (digest, tuple(table.columns), tuple(ks), tuple(modes), n_rep, subset_seed, has_sd)
+        if key not in subset_cache:
+            if len(subset_cache) >= 8:
+                subset_cache.pop(next(iter(subset_cache)))
+            subset_cache[key] = subset_rows(ev, has_sd, model, ks, modes, n_rep, subset_seed, feature_cache)
+        rows = subset_cache[key].copy()
+        if not rows.empty:
+            rows["m_shared"] = rows["m_naive"] - model.bias
+            rows["v_shared"] = model.tau**2 + model.scale**2 * rows["v_independent"]
+        return rows
+
+    c = rows_for(cal, cal_ev, seed)
+    t = rows_for(test, test_ev, seed + 1)
     if c.empty or t.empty:
         raise ValueError("no calibration or test subsets: too few stations per event for the requested k")
     z = norm.ppf(1 - alpha / 2)
@@ -77,7 +115,7 @@ def run_study(cal, test, ks=(3, 5, 10, "all"), modes=("random",), n_rep=3, alpha
     out = []
 
     def add(name, centre, half):
-        out.append(t[["event_id", "time", "m_true", "k", "mode", "rep", "n_sta"]].assign(
+        out.append(t[["event_id", "time", "m_true", "k", "mode", "rep", "n_sta", *[f for f in ("snr_median", "spread", "m_naive") if f in t]]].assign(
             method=name, m_hat=centre, lo=centre - half, hi=centre + half))
 
     sn, ss = np.sqrt(t["v_naive"]), np.sqrt(t["v_shared"])
@@ -90,6 +128,11 @@ def run_study(cal, test, ks=(3, 5, 10, "all"), modes=("random",), n_rep=3, alpha
     add("shared_gauss", t["m_shared"], z * ss)
     add("shared_conf", t["m_shared"], q_shared * ss)
     add("shared_mondrian", t["m_shared"], mond.quantile(t["k"]) * ss)
+    conditional = ConditionalIntervals(alpha, seed).fit(c)
+    for name in ("cond_norm", "cond_cqr", "cond_mondrian"):
+        lo, hi = conditional.predict(t, name)
+        add(name, t["m_naive"] - conditional.bias, np.zeros(len(t)))
+        out[-1]["lo"], out[-1]["hi"] = lo, hi
     if adaptive:
         half = np.full(len(t), np.inf)
         for (_, _), g in t.sort_values("time").groupby(["k", "mode"], sort=False):
@@ -99,7 +142,8 @@ def run_study(cal, test, ks=(3, 5, 10, "all"), modes=("random",), n_rep=3, alpha
             half[t.index.get_indexer(g.index)] = q * np.sqrt(g["v_shared"].to_numpy())
         add("shared_aci", t["m_shared"], half)
     events = pd.concat(out, ignore_index=True)
-    info = {"has_station_sd": bool(has_sd), "shared_error_model": model.to_dict(), "alpha": alpha,
+    info = {"conditional": {"fallback": conditional.fallback, "bias": conditional.bias, "features": conditional.features},
+            "has_station_sd": bool(has_sd), "shared_error_model": model.to_dict(), "alpha": alpha,
             "q_naive_conf": q_naive, "q_const_conf": q_const, "q_shared_conf": q_shared, "bias_calibration": b_c,
             "q_naive_conf_bc": q_naive_bc, "q_const_conf_bc": q_const_bc,
             "q_shared_mondrian": {str(k): v for k, v in mond.by_group.items()},
