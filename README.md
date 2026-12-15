@@ -1,11 +1,9 @@
-# ERA27 — Độ bất định của độ lớn động đất khi mạng trạm thưa và khi chuyển vùng
-
-Phần nghiên cứu tập trung của nhóm USTH ERA (VAST-Earthquake 4.0, hạng mục 5.1.1, có kiểm tra hệ quả cho 5.1.2).
+# ERA27 - Độ bất định của độ lớn động đất khi mạng trạm thưa và khi chuyển vùng
 
 **Câu hỏi:** khi hệ thống báo "M 3,2 ± 0,1", khoảng ± đó có đáng tin không khi chỉ còn k = 2, 3, 5, 10 trạm,
 và khi dùng mô hình ở một vùng mới? Nếu không, cần bao nhiêu trận địa phương để hiệu chỉnh lại?
 
-Kết quả và giải thích: [`results/SUMMARY_VI.md`](results/SUMMARY_VI.md) (1 trang), [`results/REPORT.md`](results/REPORT.md) (đầy đủ).
+Kết quả và giải thích: [`results/SUMMARY_VI.md`](results/SUMMARY_VI.md) (1 trang), [`results/REPORT.md`](results/REPORT.md)
 
 ## Cấu trúc thư mục
 
@@ -34,7 +32,7 @@ ERA27/
 └── docs/METHOD.md             phương pháp và bản đồ code
 ```
 
-## Dữ liệu (công khai, không nằm trong repo)
+## Dữ liệu (công khai)
 
 | Bộ dữ liệu | Dùng cho | Nguồn |
 |---|---|---|
@@ -56,9 +54,7 @@ python -m unittest discover -s shaking/tests
 python magnitude/e2e_selftest.py
 ```
 
-BSSA14 cần OpenQuake (`pip install --no-deps openquake.engine` rồi các thư viện nó báo thiếu); trên Linux ARM có thể thiếu GDAL.
-
-Luồng đầy đủ (trên máy có GPU):
+Luồng (trên máy có GPU):
 
 ```
 python magnitude/e2e_fetch.py --region ridgecrest
@@ -69,5 +65,3 @@ python magnitude/local_data_curve.py --source magnitude/outputs/magnitude/AQ2009
 python shaking/magnitude_to_shaking.py --events magnitude/outputs/calibration/transfer_ridgecrest/events.csv.gz --out magnitude/outputs/calibration/transfer_ridgecrest/shaking
 python results/make_tables.py
 ```
-
-Các script trong `scripts/dgx/` là hàng đợi đã dùng trên DGX Spark; mọi job đi qua `guard.sh` (chờ đủ RAM, một job train GPU một lúc, dừng job của mình nếu RAM thấp).
