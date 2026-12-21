@@ -1,0 +1,346 @@
+%% Group Project -- Earthquake magnitude uncertainty with sparse networks and regional transfer
+%% Compile with pdfLaTeX (Overleaf). Upload the folder figures/ (fig1 ... fig6) and, optionally,
+%% the USTH logo as usth.png in the project root.
+
+\documentclass[10pt,letterpaper]{article}
+
+%% ---- fill in before submitting ------------------------------------------
+\newcommand{\reportdate}{21/12/2026}
+%% --------------------------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath}
+\allowdisplaybreaks
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small, labelsep=colon, skip=4pt}
+\captionsetup[table]{position=top}
+\titleformat{\section}{\normalfont\large\scshape}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\scshape}{\thesubsection}{1em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\titlespacing*{\paragraph}{0pt}{4pt}{0.6em}
+\setlist{itemsep=2pt, topsep=2pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\intextsep}{6pt}
+\setlength{\parskip}{4pt plus 1pt}
+
+\newcommand{\ft}[1]{\texttt{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+%% ============================== cover page ==============================
+\begin{titlepage}
+\centering
+
+{\Large\bfseries UNIVERSITY OF SCIENCE AND TECHNOLOGY OF HANOI\par}
+\vspace{6pt}
+{\normalsize\bfseries DEPARTMENT OF INFORMATION AND COMMUNICATION TECHNOLOGY\par}
+
+\vspace{1.2cm}
+%% logo: uses the first file found (upload it to the project root as usth.png or usth.jpg)
+\newcommand{\usthlogo}[1]{\includegraphics[width=0.38\textwidth]{#1}\par\vspace{1.2cm}}
+\IfFileExists{usth.png}{\usthlogo{usth.png}}{%
+\IfFileExists{usth.jpg}{\usthlogo{usth.jpg}}{%
+\IfFileExists{usth.jpeg}{\usthlogo{usth.jpeg}}{%
+\IfFileExists{figures/usth.png}{\usthlogo{figures/usth.png}}{\vspace{3.5cm}}}}}
+
+{\Large\bfseries GROUP PROJECT\par}
+
+\vspace{1.5cm}
+
+{\LARGE\bfseries HOW RELIABLE IS AN AUTOMATIC EARTHQUAKE\\[4pt] MAGNITUDE? UNCERTAINTY WITH FEW STATIONS\\[4pt] AND IN A NEW REGION\par}
+
+\vspace{2cm}
+
+{\Large\bfseries Team members\par}
+\vspace{12pt}
+{\large
+Nguyen Truong Thinh (leader) -- 2410944\par
+\vspace{6pt}
+Nguyen Hai Phong -- 2410770\par
+\vspace{6pt}
+La Thi Bao Tram -- 2410981\par
+\vspace{6pt}
+Tran Thi Thu Trang -- 2410965\par
+\vspace{6pt}
+Trinh Phuong Nam -- 2410703\par
+\vspace{6pt}
+Do Hoang Long -- 2410559\par
+\vspace{6pt}
+Dulatuly Yelzhas -- 2411092\par
+}
+
+\vfill
+{\large Hanoi, \reportdate\par}
+\end{titlepage}
+
+%% ============================== contents (page 2) ======================
+\pagenumbering{gobble}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+%% ============================== abstract ================================
+\section*{Abstract}
+
+Automatic earthquake monitoring systems report a magnitude together with an uncertainty, for example $M\,3.2 \pm 0.1$. This project tested whether such intervals can be trusted when few stations record an event and when a magnitude model is used outside the region it was trained on. We built a processing chain from continuous waveforms to event magnitudes, trained two deep-learning magnitude models on public Italian datasets, and evaluated them on seven earthquake sequences from Italy, California and New Zealand, each recorded by 20 stations. When station estimates were combined as if their errors were independent, the nominal 95\% interval contained the catalogue magnitude for 91\% of the events with two stations but for only 53\% with all stations. In every new region, the models were biased by 0.12 to 0.63 magnitude units, with a sign that depended on the training data and not on the region. About 20 to 30 local events were enough to restore a coverage of 93--96\% in most regions. Updating the bias and the interval width after each new event kept the coverage between 94\% and 96\% in all 12 model and region combinations, with intervals up to 65\% narrower than a single calibration on the first 30 events. Without local calibration, about 10\% of the shaking estimates in central Italy missed a hazard that the true magnitude would have signalled.
+
+%% ============================== 1 ======================================
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Context and Motivation}
+
+When an earthquake occurs, seismic waves travel through the ground and are recorded by seismic stations. The compressional P wave arrives first, followed by the slower and stronger S wave. From the arrival times at several stations, a monitoring system locates the event, and from the amplitude of the recorded motion it estimates the magnitude, a logarithmic measure of the size of the event~\cite{richter1935}. Each station gives its own magnitude estimate, and the system combines them into one value for the event. Deep-learning models now perform several of these steps automatically~\cite{zhu2019phasenet,mousavi2020eqt,mousavi2020magnet}.
+
+A magnitude is often used to decide what happens next, for example the expected intensity of ground shaking in nearby towns~\cite{boore2014}. A reported interval of $\pm 0.1$ suggests a precise value, but this precision is only meaningful if the interval contains the true magnitude as often as it claims. Two situations make this difficult. A sparse network, such as the 20-station network planned for north-western Vietnam, records small events at only a few stations. A new network also has no local history, so its magnitude model is trained on data from another region. Errors of stations that record the same event are known to be correlated~\cite{yeck2024}, but how this affects the intervals produced by machine-learning magnitude models, and how much local data is needed to correct them, has received less attention.
+
+\subsection{Objectives and Expected Outcomes}
+
+This project had four objectives:
+\begin{enumerate}[label=(\roman*)]
+  \item to measure the coverage of nominal 95\% magnitude intervals when 2, 3, 5, 10 or all stations of a 20-station network are kept, on two deep-learning magnitude models;
+  \item to measure the bias of these models on seven public earthquake sequences outside their training data;
+  \item to determine how many local events with a catalogue magnitude are needed to restore a coverage of at least 93\%, and to compare a static calibration, an online calibration and fine-tuning of the model;
+  \item to estimate how magnitude intervals change the probability that the peak ground acceleration (PGA) exceeds a threshold.
+\end{enumerate}
+The expected outcomes are a reproducible processing chain and evaluation code, result tables and figures for every experiment, and a recommendation on how a new network can calibrate its magnitude intervals.
+
+Section~\ref{sec:methods} describes the processing chain and the calibration methods, Section~\ref{sec:data} the data and the experimental protocol, Section~\ref{sec:results} the results, Section~\ref{sec:discussion} the limitations, and Section~\ref{sec:conclusion} concludes.
+
+%% ============================== 2 ======================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Processing Chain}
+
+Figure~\ref{fig:pipeline} summarises the chain. Hourly continuous waveforms of 20 stations were downloaded through the standard FDSN web services, together with the station metadata and the agency catalogue. PhaseNet~\cite{zhu2019phasenet}, with weights pretrained on Italian data and loaded through SeisBench~\cite{woollam2022}, picked the P and S arrivals. Picks were grouped into events by a grid search over candidate locations, and each event was located by minimising the travel-time residuals of a regional one-dimensional velocity model. For each station, we computed two magnitude estimates. The classical local magnitude ML simulates a Wood--Anderson seismograph and corrects the peak amplitude for distance~\cite{richter1935,hutton1987}. The deep-learning estimate (DL) follows the MagNet design~\cite{mousavi2020magnet}: a convolutional and recurrent network reads 30\,s of three-component waveform starting 1\,s before the P arrival, together with the peak amplitudes and the hypocentral distance, and outputs a magnitude and its variance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_pipeline.png}
+\caption{Processing chain. This report focuses on the two highlighted steps: the event magnitude interval and its calibration.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Event Magnitude and Its Interval}
+
+Let $\hat m_i$ and $\sigma_i$ be the magnitude and standard deviation predicted at station $i$ for an event recorded by $k$ stations. The usual event estimate is the inverse-variance weighted mean $\hat m = \sum_i w_i\hat m_i / \sum_i w_i$ with $w_i = 1/\sigma_i^2$, and its interval $\hat m \pm 1.96\,(\sum_i w_i)^{-1/2}$ assumes that the station errors are independent. The interval then shrinks as $1/\sqrt{k}$. If all stations of an event share an error $\eta$ with standard deviation $\tau$, for example from the source, the common path or the catalogue label itself, the variance of $\hat m$ becomes $\tau^2 + s^2/\sum_i w_i$, where $s$ rescales the station variances. This variance no longer decreases below $\tau^2$ when stations are added. We estimated $\tau$, $s$ and a global bias by maximum likelihood on a calibration set (\emph{shared event error}).
+
+\subsection{Calibration Methods}
+
+All calibrated intervals use split conformal prediction~\cite{vovk2005,angelopoulos2023}: on a calibration set of events with a known catalogue magnitude, the absolute errors are sorted and their 95\% quantile, with a finite-sample correction, gives the half-width. If the calibration and test events are exchangeable, the interval covers the true value with a probability of at least 95\%. We compared three static methods:
+\begin{itemize}
+  \item \emph{Independent stations}: the interval of the previous subsection, without calibration;
+  \item \emph{Bias shift and width per $k$}: the mean error of the calibration events is removed, and one conformal half-width is computed for each number of stations $k$;
+  \item \emph{Shared event error with conformal}: the half-width is a conformal multiple of $(\tau^2 + s^2/\sum_i w_i)^{1/2}$.
+\end{itemize}
+
+In a new region, the bias may change during an earthquake sequence, which breaks exchangeability. The \emph{online} method therefore processes the events in time order. After the first 30 events, it predicts each new event before its catalogue magnitude is revealed, then updates two quantities: the bias, as an exponentially weighted mean of past errors with a half-life of 20 events, and the half-width, with adaptive conformal inference (ACI)~\cite{gibbs2021}. ACI raises the quantile level after an error falls outside the interval and lowers it otherwise (step size $\gamma = 0.005$), which keeps the long-run coverage close to 95\% under distribution shift. As an alternative, we fine-tuned the output layer of the DL model on the waveforms of the first $N$ local events.
+
+\subsection{Evaluation Metrics}
+
+The coverage is the fraction of events whose interval contains the catalogue magnitude, and the width is the mean interval length in magnitude units. The interval score~\cite{gneiting2007} combines both: it adds to the width a penalty of $2/\alpha = 40$ times the distance by which the true value falls outside the interval, so a lower score is better. For the downstream test, we used the ground-motion model BSSA14~\cite{boore2014}, implemented in OpenQuake~\cite{pagani2014}, to compute the probability that PGA exceeds 0.1\,$g$ at sites 5 to 80\,km from the event. A case is a \emph{missed hazard} when this probability is below 10\% with the estimated magnitude interval but above 30\% with the catalogue magnitude.
+
+%% ============================== 3 ======================================
+\section{Data and Experimental Protocol}
+\label{sec:data}
+
+Two DL magnitude models were trained on public datasets distributed through SeisBench~\cite{woollam2022}: AQ2009GM, 1.26 million records of 63,704 aftershocks of the 2009 L'Aquila earthquake, and InstanceGM~\cite{michelini2021}, 1.15 million records of 53,983 Italian events from 2005 to 2020. Each dataset was split by event into training (80\%), validation (10\%) and test (10\%) sets, so that no event appears in two sets. The validation predictions served as the source calibration set.
+
+Table~\ref{tab:data} lists the seven test sequences. Three of them occurred after 2020, outside the time range of InstanceGM, and Kawerau is recorded by a third agency, GeoNet in New Zealand. In each sequence, 20 stations were selected to resemble a sparse regional network. To keep the labels on one scale, only events with the agency's local magnitude were kept (ML, or MLv for GeoNet). InstanceGM was not tested on central Italy 2016, because its training data include that period.
+
+\begin{table}[H]
+\centering
+\caption{Test sequences. Events: events with a local-magnitude label used in the evaluation.}
+\label{tab:data}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lllrY@{}}
+\toprule
+Sequence & Agency & Window & Events & Notes \\
+\midrule
+Central Italy & INGV & 15--17 Nov 2016 & 706 & Amatrice--Norcia sequence \\
+Central Italy (HN) & INGV & 15--17 Nov 2016 & 706 & same events, accelerometers only \\
+Ridgecrest & SCEDC & 15--17 Jul 2019 & 1,442 & California, strike-slip faulting \\
+Marche & INGV & 9--11 Nov 2022 & 293 & offshore, stations on one side only \\
+Marradi & INGV & 18--21 Sep 2023 & 259 & northern Apennines \\
+Calipatria & SCEDC & 5--8 Jun 2021 & 1,542 & southern California swarm \\
+Kawerau & GeoNet & 18--21 Mar 2023 & 661 & New Zealand, MLv labels \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For each event and each $k \in \{2, 3, 5, 10\}$, three random subsets of $k$ stations were drawn, in addition to the subset of all stations. Station magnitudes were computed at the catalogue location and at the analyst P arrival when available (otherwise the theoretical arrival), so that magnitude errors were not mixed with location errors. For the local-data experiments, the events of each sequence were sorted in time: the first $N$ events calibrated the intervals and the last half of the sequence was the test set, with $N$ from 0 to 200. All computations ran on a shared NVIDIA DGX Spark, with one training job at a time and a memory limit for each job.
+
+\textbf{GitHub:} \url{https://github.com/JayNguyen0505-es/ERA27}
+
+%% ============================== 4 ======================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Processing Chain}
+
+On 2,000 labelled records of the ETHZ benchmark, PhaseNet reached an F1 score of 0.914 for P and 0.790 for S arrivals within 0.5\,s, against 0.608 and 0.257 for a classical STA/LTA trigger. On 48 hours of continuous data, the chain detected 91.5\% of the 717 catalogue events in central Italy and 88.9\% of the 1,450 events at Ridgecrest, with a median epicentre error of 1.37\,km and 1.53\,km. These values are similar to published benchmarks and confirm that the chain is usable, but they are not a contribution of this project.
+
+\subsection{Overconfidence Grows With the Number of Stations}
+
+Figure~\ref{fig:coverage_k} shows the coverage on the test sets of the training regions. With independent stations, the coverage of the AQ2009GM model fell from 91.0\% with two stations to 52.9\% with all stations, and that of InstanceGM from 87.9\% to 50.3\%. The fitted shared error was $\tau = 0.17$ for AQ2009GM and $0.16$ for InstanceGM, and 66\% of the residual variance of AQ2009GM was common to all stations of an event. Adding stations therefore narrows the interval without reducing the dominant part of the error. Both calibrated methods kept the coverage between 93.5\% and 96.3\% at every $k$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig2_coverage_vs_k.png}
+\caption{Coverage of the nominal 95\% interval against the number of stations kept per event, on the test events of each training dataset (AQ2009GM: 6,324 events; InstanceGM: 5,426 events).}
+\label{fig:coverage_k}
+\end{figure}
+
+\subsection{Bias in a New Region}
+
+In all seven test sequences, the event magnitudes of the AQ2009GM model were too low, by 0.20 (Marche) to 0.63 magnitude units (Kawerau), whereas those of InstanceGM were too high, by 0.12 to 0.28 (Figure~\ref{fig:bias}). The two models disagree in sign on the same events, so the bias comes from the magnitude scale of each training catalogue rather than from the physics of the test regions. Without local data, this bias reduced the coverage of the calibrated intervals to between 1\% (Kawerau) and 80\% (Marche) for AQ2009GM.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig3_regional_bias.png}
+\caption{Mean error of the event magnitude (estimate minus catalogue) without local calibration, all stations. n/a: InstanceGM was not tested on central Italy 2016.}
+\label{fig:bias}
+\end{figure}
+
+\subsection{How Many Local Events Are Needed}
+
+With the bias shift and a width per $k$, 10 local events raised the coverage of the AQ2009GM model above 93\% in all seven sequences (Figure~\ref{fig:local}a). The interval score continued to decrease up to about 30 events and changed little beyond (Figure~\ref{fig:local}b). The shared event error gave a lower median interval score than the width per $k$ from 10 events onwards, by 4--17\%. Adding the local events to the source calibration set instead of using them alone did not work: with 200 local events, the coverage of this pooled set was 35\% in central Italy and 9\% in Kawerau, because the source events dominated the bias estimate.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig4_local_data_curve.png}
+\caption{Effect of the number of local calibration events $N$ (first $N$ events of each sequence; the test set is the last half). $N=0$ uses the source calibration set only. AQ2009GM model, all stations.}
+\label{fig:local}
+\end{figure}
+
+\subsection{Online Calibration}
+
+A single calibration on the first 30 events gave a coverage between 84\% and 100\% on the last half of the sequences (Figure~\ref{fig:online}). Where it reached 100\%, its intervals were wide: 1.71 magnitude units for Marche and 1.43 for Marradi with AQ2009GM. Where it fell short, the bias had changed during the sequence: 84\% for Marche with InstanceGM and 90\% for central Italy recorded by accelerometers. The online method kept the coverage between 94\% and 96\% in all 12 combinations. It narrowed the intervals in nine combinations, by 6--65\%, for example from 1.71 to 0.70 for Marche, and widened them in the three cases where the static coverage was below or close to 95\% (central Italy, central Italy HN and Kawerau with AQ2009GM).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig5_online_vs_static.png}
+\caption{Static calibration on the first 30 events against online calibration (EWMA bias and ACI width), all stations. Top: coverage on the last half of each sequence. Bottom: mean interval width over all evaluated events. AQ: AQ2009GM model; Inst.: InstanceGM model.}
+\label{fig:online}
+\end{figure}
+
+\subsection{Fine-tuning Against a Bias Shift}
+
+Table~\ref{tab:finetune} compares the mean absolute error (MAE) of the event magnitude after fine-tuning the output layer of the AQ2009GM model with that after subtracting the mean error of the same $N$ events. With 30 events, fine-tuning was worse in three of six sequences and better in Marche, Ridgecrest and Marradi; the largest gain was in Marche, where the bias changed during the sequence. With 100 events, both approaches gave similar errors. Fine-tuning requires a GPU and the waveforms of the calibration events, whereas the bias shift requires one subtraction.
+
+\begin{table}[H]
+\centering
+\caption{MAE of the event magnitude (all stations) on the remaining events of each sequence, AQ2009GM model.}
+\label{tab:finetune}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{$N = 30$} & \multicolumn{2}{c}{$N = 100$} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Sequence & bias shift & fine-tuning & bias shift & fine-tuning \\
+\midrule
+Central Italy & 0.139 & 0.174 & 0.138 & 0.138 \\
+Ridgecrest & 0.163 & 0.125 & 0.167 & 0.151 \\
+Marche & 0.300 & 0.137 & 0.183 & 0.126 \\
+Marradi & 0.120 & 0.102 & 0.113 & 0.103 \\
+Calipatria & 0.171 & 0.207 & 0.167 & 0.188 \\
+Kawerau & 0.126 & 0.162 & 0.131 & 0.122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We also tested intervals whose width depends on the quality of each event, such as the signal-to-noise ratio and the spread between station estimates, using normalised conformal prediction and conformalized quantile regression~\cite{romano2019}. With fewer than about 40 local events, these methods had too little data to learn the width and returned intervals two to three times wider than the width per $k$. With 100 events and two stations, they gave a lower interval score in Kawerau (1.31 against 1.70 with AQ2009GM) and in three sequences with InstanceGM, but a higher one in others. We therefore do not recommend them for a new network.
+
+\subsection{Effect on Shaking Estimates}
+
+Figure~\ref{fig:shaking} shows the share of missed hazards for an event of magnitude 5, using the magnitude errors observed in four sequences. Without local data, 10.7\% of the cases in central Italy were missed with independent stations and 9.1\% with the calibrated width per $k$, because a wider interval does not correct a biased centre. After calibration on 30 local events, the share fell to 0.06\% or less in all four sequences.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/fig6_missed_hazard.png}
+\caption{Share of cases where the probability of PGA $>0.1\,g$ is below 10\% with the estimated magnitude interval but above 30\% with the catalogue magnitude. BSSA14, magnitude 5, sites 5--80\,km, AQ2009GM errors, all stations.}
+\label{fig:shaking}
+\end{figure}
+
+%% ============================== 5 ======================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Two errors in our own work changed earlier conclusions. A first analysis reported that the DL model compressed magnitudes toward the mean in new regions (slope of 0.3 between estimated and catalogue magnitude). This came from a script that selected the most recent checkpoint, which had been trained only on events above magnitude 1.5; with the intended model, the slope was 0.70--0.87 and the error was mostly a constant bias. We also trained the DL model with a loss that included the shared event error, which raised the validation error from 0.19 to 0.47, because the network could attribute any event-level error to the shared term.
+
+The study has several limitations. The labels are agency magnitudes, which have their own errors, and part of the shared error $\tau$ may come from the labels rather than from the models. Each sequence covers two to three days, and five of the seven sequences come from Italy and California. The downstream test applies BSSA14 to transplanted magnitude errors at magnitude 5, because most test events were too small for this model. ACI guarantees a long-run average coverage, not the coverage of each event. Finally, the DL models were our own implementation of MagNet; other architectures, such as multi-station transformers~\cite{munchmeyer2021}, may behave differently.
+
+%% ============================== 6 ======================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+The intervals of automatic magnitude estimates were overconfident when station errors were treated as independent, and more so as more stations were added: the nominal 95\% interval covered 53\% of the events with all stations. In new regions, both DL models were biased with opposite signs, which shows that the bias depends on the training catalogue. A new network needs about 20--30 events with a catalogue magnitude to calibrate its intervals, and updating the bias and width after each event kept the coverage near 95\% in every sequence tested, often with narrower intervals. A simple bias shift was as accurate as fine-tuning. Future work includes combining the online update with quality-dependent widths once enough local events are available, separating model error from label error with moment-magnitude labels, and applying the method to the network of north-western Vietnam.
+
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\small
+\bibitem{angelopoulos2023}
+Anastasios N. Angelopoulos and Stephen Bates. Conformal prediction: a gentle introduction. \emph{Foundations and Trends in Machine Learning}, 16(4):494--591, 2023.
+
+\bibitem{boore2014}
+David M. Boore, Jonathan P. Stewart, Emel Seyhan, and Gail M. Atkinson. NGA-West2 equations for predicting PGA, PGV, and 5\% damped PSA for shallow crustal earthquakes. \emph{Earthquake Spectra}, 30(3):1057--1085, 2014.
+
+\bibitem{gibbs2021}
+Isaac Gibbs and Emmanuel Cand\`es. Adaptive conformal inference under distribution shift. In \emph{Advances in Neural Information Processing Systems}, volume 34, pages 1660--1672, 2021.
+
+\bibitem{gneiting2007}
+Tilmann Gneiting and Adrian E. Raftery. Strictly proper scoring rules, prediction, and estimation. \emph{Journal of the American Statistical Association}, 102(477):359--378, 2007.
+
+\bibitem{hutton1987}
+L. Katherine Hutton and David M. Boore. The ML scale in southern California. \emph{Bulletin of the Seismological Society of America}, 77(6):2074--2094, 1987.
+
+\bibitem{michelini2021}
+Alberto Michelini, Spina Cianetti, Sonja Gaviano, Carlo Giunchi, Dario Jozinovi\'c, and Valentino Lauciani. INSTANCE -- the Italian seismic dataset for machine learning. \emph{Earth System Science Data}, 13(12):5509--5544, 2021.
+
+\bibitem{mousavi2020magnet}
+S. Mostafa Mousavi and Gregory C. Beroza. A machine-learning approach for earthquake magnitude estimation. \emph{Geophysical Research Letters}, 47(1):e2019GL085976, 2020.
+
+\bibitem{mousavi2020eqt}
+S. Mostafa Mousavi, William L. Ellsworth, Weiqiang Zhu, Lindsay Y. Chuang, and Gregory C. Beroza. Earthquake Transformer -- an attentive deep-learning model for simultaneous earthquake detection and phase picking. \emph{Nature Communications}, 11:3952, 2020.
+
+\bibitem{munchmeyer2021}
+Jannes M\"unchmeyer, Dino Bindi, Ulf Leser, and Frederik Tilmann. Earthquake magnitude and location estimation from real time seismic waveforms with a transformer network. \emph{Geophysical Journal International}, 226(2):1086--1104, 2021.
+
+\bibitem{pagani2014}
+Marco Pagani, Damiano Monelli, Graeme Weatherill, Laurentiu Danciu, Helen Crowley, Vitor Silva, Paul Henshaw, Lars Butler, Matteo Nastasi, Luigi Panzeri, Michele Simionato, and Daniele Vigano. OpenQuake engine: an open hazard (and risk) software for the Global Earthquake Model. \emph{Seismological Research Letters}, 85(3):692--702, 2014.
+
+\bibitem{richter1935}
+Charles F. Richter. An instrumental earthquake magnitude scale. \emph{Bulletin of the Seismological Society of America}, 25(1):1--32, 1935.
+
+\bibitem{romano2019}
+Yaniv Romano, Evan Patterson, and Emmanuel Cand\`es. Conformalized quantile regression. In \emph{Advances in Neural Information Processing Systems}, volume 32, 2019.
+
+\bibitem{vovk2005}
+Vladimir Vovk, Alexander Gammerman, and Glenn Shafer. \emph{Algorithmic Learning in a Random World}. Springer, 2005.
+
+\bibitem{woollam2022}
+Jack Woollam, Jannes M\"unchmeyer, Frederik Tilmann, Andreas Rietbrock, Dietrich Lange, Thomas Bornstein, Tobias Diehl, Carlo Giunchi, Florian Haslinger, Dario Jozinovi\'c, Alberto Michelini, Joachim Saul, and Hugo Soto. SeisBench -- a toolbox for machine learning in seismology. \emph{Seismological Research Letters}, 93(3):1695--1709, 2022.
+
+\bibitem{yeck2024}
+William L. Yeck et al. Uncertainty and spatial correlation in station measurements for mb magnitude estimation. \emph{The Seismic Record}, 4(3), 2024.
+
+\bibitem{zhu2019phasenet}
+Weiqiang Zhu and Gregory C. Beroza. PhaseNet: a deep-neural-network-based seismic arrival-time picking method. \emph{Geophysical Journal International}, 216(1):261--273, 2019.
+\end{thebibliography}
+
+\end{document}
