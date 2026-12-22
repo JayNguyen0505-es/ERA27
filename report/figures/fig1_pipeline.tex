@@ -1,0 +1,150 @@
+% =====================================================================
+% Figure 1: processing chain and the two steps this report studies.
+% Soft-panel style: no outlines, opaque grey shadows, tinted heading bands.
+% Use inside figure: \centering \input{figures/fig1_pipeline.tex} (never \resizebox)
+% Needs: tikz (arrows.meta, calc), graphicx, amsmath.
+%
+% ICONS: Icons8 "color" pack, free tier -> the caption must credit Icons8.
+%   Set \ovIcons to 0 (before \input) to draw the figure without pictograms.
+%
+% GRID (cm). Drawn 1:1 at \textwidth = 17.02 cm (letter, 0.9 in margins).
+%   body 0-3.40, band 3.40-4.05, panel titles on baseline 4.33
+%   a [0,3.10]  b [3.40,8.60]  c [8.90,13.60]  d [13.90,17.02]
+%   a cards x 0.14-2.96, y [2.64,3.26] [1.82,2.44] [1.00,1.62] [0.18,0.80]
+%   b card x 3.58-8.42, y 0.18-3.22; magnitude scale 4.1 cm per unit, M 1.7 at x 4.00
+%   c cards x 9.08-13.42, y [1.86,3.22] [0.18,1.54]
+%   d card x 14.08-16.84, y 0.18-3.22
+% =====================================================================
+\begingroup
+\renewcommand{\sffamily}{\fontfamily{phv}\selectfont}%
+\renewcommand{\bfseries}{\fontseries{b}\selectfont}%
+\providecommand{\ovIcons}{1}%
+\providecommand{\ovDir}{figures/icons8/}%
+\def\ovW{17.02}\def\ovBh{0.65}\def\ovBody{3.40}%
+\pgfmathsetmacro\ovTop{\ovBody+\ovBh}%
+\newcommand{\ovL}{\fontsize{9}{10.8}\selectfont}%
+\newcommand{\ovM}{\fontsize{8}{9.6}\selectfont}%
+\newcommand{\ovS}{\fontsize{7}{8.4}\selectfont}%
+\newcommand{\ovX}{\fontsize{6.5}{7.8}\selectfont}%
+\newcommand{\ovXX}{\fontsize{6}{7.2}\selectfont}%
+\definecolor{ovA}{RGB}{16,94,168}\definecolor{ovAF}{RGB}{234,242,251}
+\definecolor{ovB}{RGB}{190,118,0}\definecolor{ovBF}{RGB}{254,246,228}
+\definecolor{ovBad}{RGB}{204,72,16}
+\definecolor{ovInk}{RGB}{0,0,0}\definecolor{ovLine}{RGB}{90,90,90}
+\definecolor{ovRule}{RGB}{185,185,185}
+\definecolor{ovBand}{RGB}{236,236,232}
+\definecolor{ovBandA}{RGB}{202,220,236}\definecolor{ovBandB}{RGB}{249,223,169}
+\newcommand{\ovsoft}[4]{%
+  \foreach \ovs/\ovg in {0.105/0.3,0.092/0.8,0.079/1.7,0.066/3,
+                         0.053/5,0.039/8,0.026/10,0.013/12}{%
+    \pgfmathsetmacro\ovr{0.159+\ovs}%
+    \fill[black!\ovg,rounded corners=\ovr cm]
+      ({#1-\ovs},{#2-\ovs-0.022}) rectangle ({#3+\ovs},{#4+\ovs-0.022});}}
+\newcommand{\ovsoftc}[4]{%
+  \foreach \ovs/\ovg in {0.060/0.3,0.050/0.9,0.040/2,0.030/4,0.020/7,0.010/9}{%
+    \pgfmathsetmacro\ovr{0.106+\ovs}%
+    \fill[black!\ovg,rounded corners=\ovr cm]
+      ({#1-\ovs},{#2-\ovs-0.014}) rectangle ({#3+\ovs},{#4+\ovs-0.014});}}
+\newcommand{\ovhead}[3]{%
+  \node[anchor=base west,inner sep=0pt,font=\sffamily\bfseries\ovL]
+    at (#1,{\ovTop+0.28}) {#2};
+  \node[anchor=base west,inner sep=0pt,font=\sffamily\bfseries\ovM]
+    at (#1+0.38,{\ovTop+0.28}) {#3};}
+\newcommand{\ovpanel}[3][ovBand]{%
+  \ovsoft{#2}{0}{#3}{\ovTop}%
+  \begin{scope}
+    \clip[rounded corners=4.5pt] (#2,0) rectangle (#3,\ovTop);
+    \fill[white] (#2,0) rectangle (#3,\ovBody);
+    \fill[#1] (#2,\ovBody) rectangle (#3,\ovTop);
+  \end{scope}}
+\newcommand{\ovband}[2]{%
+  \node[anchor=base,inner sep=0pt,font=\sffamily\bfseries\ovM]
+    at (#1,{\ovBody+0.23}) {#2};}
+\newcommand{\ovfloat}[5][white]{%
+  \ovsoftc{#2}{#3}{#4}{#5}%
+  \fill[#1,rounded corners=3pt] (#2,#3) rectangle (#4,#5);}
+\newcommand{\ovicon}[3]{\ifnum\ovIcons=1\relax
+  \node[anchor=center,inner sep=0pt,outer sep=0pt] at #2
+    {\includegraphics[height=#3 cm]{\ovDir#1}};\fi}
+% a station card in panel a: {y bottom}{icon}{bold title}{note}
+\newcommand{\ovstep}[4]{%
+  \ovfloat{0.14}{#1}{2.96}{#1+0.62}%
+  \ovicon{#2}{(0.43,{#1+0.31})}{0.34}%
+  \node[anchor=base west,font=\sffamily\bfseries\ovS] at (0.78,{#1+0.37}) {#3};
+  \node[anchor=base west,font=\sffamily\ovX,text=ovLine] at (0.78,{#1+0.12}) {#4};}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\ovS,text=ovInk,
+  every node/.style={inner sep=0pt},
+  flow/.style={draw=ovLine,line width=0.55pt,line cap=round,line join=round,
+    rounded corners=3pt,-{Latex[round,length=3.8pt,width=3.1pt]}},
+  bar/.style={line width=1.6pt,line cap=round},
+  tick/.style={line width=0.6pt,line cap=round},
+  nt/.style={anchor=base west,font=\sffamily\ovX,text=ovLine},
+  hd/.style={anchor=base west,font=\sffamily\bfseries\ovX},
+]
+\path[use as bounding box] (0,-0.05) rectangle (\ovW,4.55);
+
+% ======================= panels, bands and titles first ======================
+\ovpanel{0}{3.10}
+\ovpanel[ovBandA]{3.40}{8.60}
+\ovpanel[ovBandB]{8.90}{13.60}
+\ovpanel{13.90}{17.02}
+\ovhead{0}{a}{Monitoring chain}
+\ovhead{3.40}{b}{Event magnitude}
+\ovhead{8.90}{c}{Calibration}
+\ovhead{13.90}{d}{Downstream}
+\ovband{1.55}{Public tools}
+\ovband{6.00}{$k$ stations kept}
+\ovband{11.25}{Local events}
+\ovband{15.46}{BSSA14}
+
+% ============================ a. Monitoring chain ============================
+\ovstep{2.64}{heart-monitor.png}{Waveforms}{20 stations}
+\ovstep{1.82}{crosshair.png}{Phase picks}{PhaseNet}
+\ovstep{1.00}{place-marker.png}{Location}{1-D model}
+\ovstep{0.18}{ruler.png}{Station M}{ML and DL}
+
+% ============================ b. Event magnitude =============================
+% one illustrative event: station errors share a common offset
+\ovfloat{3.58}{0.18}{8.42}{3.22}
+\node[hd] at (3.74,2.92) {Station estimates $\hat m_i \pm \sigma_i$};
+\draw[ovRule,line width=0.5pt,dash pattern=on 1.6pt off 1.2pt] (6.87,0.34) -- (6.87,2.78);
+\node[anchor=base west,font=\sffamily\ovXX,text=ovLine] at (6.95,2.55) {catalogue};
+\foreach \m/\y in {2.02/2.58,2.15/2.38,2.08/2.18,2.21/1.98}{%
+  \pgfmathsetmacro\xc{4.00+(\m-1.7)*4.1}%
+  \draw[ovLine,tick] ({\xc-0.62},\y) -- ({\xc+0.62},\y);
+  \fill[ovLine] (\xc,\y) circle (1.5pt);}
+\node[nt] at (3.74,1.55) {independent stations};
+\draw[ovBad,bar] (5.05,1.36) -- (6.31,1.36);
+\node[nt] at (3.74,0.83) {shared event error $\tau$};
+\draw[ovA,bar] (4.18,0.62) -- (7.20,0.62);
+\fill[ovBad] (5.68,1.36) circle (1.9pt);
+\fill[ovA] (5.68,0.62) circle (1.9pt);
+
+% =============================== c. Calibration ==============================
+\ovfloat{9.08}{1.86}{13.42}{3.22}
+\ovicon{calendar.png}{(9.40,2.88)}{0.34}
+\node[hd,font=\sffamily\bfseries\ovS] at (9.72,2.80) {Static};
+\node[nt] at (9.72,2.42) {first $N$ local events};
+\node[nt] at (9.72,2.12) {bias shift, width per $k$};
+\ovfloat{9.08}{0.18}{13.42}{1.54}
+\ovicon{synchronize.png}{(9.40,1.20)}{0.34}
+\node[hd,font=\sffamily\bfseries\ovS] at (9.72,1.12) {Online};
+\node[nt] at (9.72,0.74) {update after each event};
+\node[nt] at (9.72,0.44) {EWMA bias, ACI width};
+
+% =============================== d. Downstream ===============================
+\ovfloat{14.08}{0.18}{16.84}{3.22}
+\ovicon{earthquakes.png}{(15.46,2.42)}{0.95}
+\node[anchor=base,font=\sffamily\ovX] at (15.46,1.38) {$P(\mathrm{PGA}>0.1\,g)$};
+\node[anchor=base,font=\sffamily\ovX,text=ovLine] at (15.46,1.02) {sites 5--80 km};
+\node[anchor=base,font=\sffamily\bfseries\ovX,text=ovBad] at (15.46,0.50) {missed hazard?};
+
+% ================== connectors last, so nothing paints over them =============
+\foreach \y in {2.64,1.82,1.00}{\draw[flow] (1.55,\y) -- (1.55,{\y-0.20});}
+\draw[flow] (2.96,0.49) -- (3.58,0.49);
+\draw[flow] (8.42,1.70) -- (8.75,1.70) -- (8.75,2.54) -- (9.08,2.54);
+\draw[flow] (8.42,1.70) -- (8.75,1.70) -- (8.75,0.86) -- (9.08,0.86);
+\draw[flow] (13.42,2.54) -- (13.75,2.54) -- (13.75,1.70) -- (14.08,1.70);
+\draw[flow] (13.42,0.86) -- (13.75,0.86) -- (13.75,1.70) -- (14.08,1.70);
+\end{tikzpicture}%
+\endgroup

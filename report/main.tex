@@ -14,6 +14,8 @@
 \usepackage{amsmath}
 \allowdisplaybreaks
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{tabularx}
@@ -63,7 +65,7 @@
 
 \vspace{1.5cm}
 
-{\LARGE\bfseries HOW RELIABLE IS AN AUTOMATIC EARTHQUAKE\\[4pt] MAGNITUDE? UNCERTAINTY WITH FEW STATIONS\\[4pt] AND IN A NEW REGION\par}
+{\LARGE\bfseries CALIBRATING EARTHQUAKE MAGNITUDE UNCERTAINTY\\[4pt] FOR SPARSE SEISMIC NETWORKS AND NEW REGIONS\par}
 
 \vspace{2cm}
 
@@ -110,6 +112,8 @@ When an earthquake occurs, seismic waves travel through the ground and are recor
 
 A magnitude is often used to decide what happens next, for example the expected intensity of ground shaking in nearby towns~\cite{boore2014}. A reported interval of $\pm 0.1$ suggests a precise value, but this precision is only meaningful if the interval contains the true magnitude as often as it claims. Two situations make this difficult. A sparse network, such as the 20-station network planned for north-western Vietnam, records small events at only a few stations. A new network also has no local history, so its magnitude model is trained on data from another region. Errors of stations that record the same event are known to be correlated~\cite{yeck2024}, but how this affects the intervals produced by machine-learning magnitude models, and how much local data is needed to correct them, has received less attention.
 
+In this project, we measured how reliable these intervals are on public data and tested simple ways to calibrate them. We kept the rest of the monitoring chain fixed and focused on the last step, from station magnitudes to an event magnitude with its interval.
+
 \subsection{Objectives and Expected Outcomes}
 
 This project had four objectives:
@@ -133,8 +137,8 @@ Figure~\ref{fig:pipeline} summarises the chain. Hourly continuous waveforms of 2
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{figures/fig1_pipeline.png}
-\caption{Processing chain. This report focuses on the two highlighted steps: the event magnitude interval and its calibration.}
+\input{figures/fig1_pipeline.tex}
+\caption{Processing chain (a) and the steps studied in this report (b, c, highlighted). (b) One illustrative event: the station estimates share a common offset from the catalogue magnitude, so the interval of independent stations is narrow and misses it, whereas the interval with a shared event error $\tau$ covers it. (c) Static and online calibration on local events. (d) Effect on the probability of PGA exceedance. Icons by Icons8.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -144,14 +148,9 @@ Let $\hat m_i$ and $\sigma_i$ be the magnitude and standard deviation predicted 
 
 \subsection{Calibration Methods}
 
-All calibrated intervals use split conformal prediction~\cite{vovk2005,angelopoulos2023}: on a calibration set of events with a known catalogue magnitude, the absolute errors are sorted and their 95\% quantile, with a finite-sample correction, gives the half-width. If the calibration and test events are exchangeable, the interval covers the true value with a probability of at least 95\%. We compared three static methods:
-\begin{itemize}
-  \item \emph{Independent stations}: the interval of the previous subsection, without calibration;
-  \item \emph{Bias shift and width per $k$}: the mean error of the calibration events is removed, and one conformal half-width is computed for each number of stations $k$;
-  \item \emph{Shared event error with conformal}: the half-width is a conformal multiple of $(\tau^2 + s^2/\sum_i w_i)^{1/2}$.
-\end{itemize}
+All calibrated intervals use split conformal prediction~\cite{vovk2005,angelopoulos2023}: on a calibration set of events with a known catalogue magnitude, the absolute errors are sorted and their 95\% quantile, with a finite-sample correction, gives the half-width. If the calibration and test events are exchangeable, the interval covers the true value with a probability of at least 95\%. We compared three static methods. The first, \emph{independent stations}, is the uncalibrated interval of the previous subsection. The second, \emph{bias shift and width per $k$}, removes the mean error of the calibration events and computes one conformal half-width for each number of stations $k$. The third, \emph{shared event error with conformal}, uses a half-width that is a conformal multiple of $(\tau^2 + s^2/\sum_i w_i)^{1/2}$, so the width also depends on the station variances of each event.
 
-In a new region, the bias may change during an earthquake sequence, which breaks exchangeability. The \emph{online} method therefore processes the events in time order. After the first 30 events, it predicts each new event before its catalogue magnitude is revealed, then updates two quantities: the bias, as an exponentially weighted mean of past errors with a half-life of 20 events, and the half-width, with adaptive conformal inference (ACI)~\cite{gibbs2021}. ACI raises the quantile level after an error falls outside the interval and lowers it otherwise (step size $\gamma = 0.005$), which keeps the long-run coverage close to 95\% under distribution shift. As an alternative, we fine-tuned the output layer of the DL model on the waveforms of the first $N$ local events.
+In a new region, the bias may change during an earthquake sequence, which breaks exchangeability. The \emph{online} method therefore processes the events in time order. After the first 30 events, it predicts each new event before its catalogue magnitude is revealed, then updates two quantities: the bias, as an exponentially weighted mean of past errors with a half-life of 20 events, and the half-width, with adaptive conformal inference (ACI)~\cite{gibbs2021}. ACI raises the quantile level after an error falls outside the interval and lowers it otherwise (step size $\gamma = 0.005$), which keeps the long-run coverage close to 95\% under distribution shift. As an alternative to calibration, we fine-tuned the output layer of the DL model on the waveforms of the first $N$ local events and kept the rest of the network fixed.
 
 \subsection{Evaluation Metrics}
 
@@ -195,7 +194,7 @@ For each event and each $k \in \{2, 3, 5, 10\}$, three random subsets of $k$ sta
 
 \subsection{Processing Chain}
 
-On 2,000 labelled records of the ETHZ benchmark, PhaseNet reached an F1 score of 0.914 for P and 0.790 for S arrivals within 0.5\,s, against 0.608 and 0.257 for a classical STA/LTA trigger. On 48 hours of continuous data, the chain detected 91.5\% of the 717 catalogue events in central Italy and 88.9\% of the 1,450 events at Ridgecrest, with a median epicentre error of 1.37\,km and 1.53\,km. These values are similar to published benchmarks and confirm that the chain is usable, but they are not a contribution of this project.
+On 2,000 labelled records of the ETHZ benchmark, PhaseNet reached an F1 score of 0.914 for P and 0.790 for S arrivals within 0.5\,s, against 0.608 and 0.257 for a classical STA/LTA trigger. On 48 hours of continuous data, the chain detected 91.5\% of the 717 catalogue events in central Italy and 88.9\% of the 1,450 events at Ridgecrest, with a median epicentre error of 1.37\,km and 1.53\,km. These values are similar to published benchmarks~\cite{zhu2019phasenet,woollam2022}. They show that the chain is usable; they are not a contribution of this project.
 
 \subsection{Overconfidence Grows With the Number of Stations}
 
@@ -283,7 +282,7 @@ Figure~\ref{fig:shaking} shows the share of missed hazards for an event of magni
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-Two errors in our own work changed earlier conclusions. A first analysis reported that the DL model compressed magnitudes toward the mean in new regions (slope of 0.3 between estimated and catalogue magnitude). This came from a script that selected the most recent checkpoint, which had been trained only on events above magnitude 1.5; with the intended model, the slope was 0.70--0.87 and the error was mostly a constant bias. We also trained the DL model with a loss that included the shared event error, which raised the validation error from 0.19 to 0.47, because the network could attribute any event-level error to the shared term.
+Two negative results changed our earlier conclusions. A first analysis reported that the DL model compressed magnitudes toward the mean in new regions (slope of 0.3 between estimated and catalogue magnitude). This came from a script that selected the most recently saved checkpoint, which had been trained only on events above magnitude 1.5; with the intended model, the slope was 0.70--0.87 and the error was mostly a constant bias. We also trained the DL model with a loss that included the shared event error, which raised the validation error from 0.19 to 0.47, because the network could attribute any event-level error to the shared term.
 
 The study has several limitations. The labels are agency magnitudes, which have their own errors, and part of the shared error $\tau$ may come from the labels rather than from the models. Each sequence covers two to three days, and five of the seven sequences come from Italy and California. The downstream test applies BSSA14 to transplanted magnitude errors at magnitude 5, because most test events were too small for this model. ACI guarantees a long-run average coverage, not the coverage of each event. Finally, the DL models were our own implementation of MagNet; other architectures, such as multi-station transformers~\cite{munchmeyer2021}, may behave differently.
 
