@@ -44,24 +44,4 @@ ERA27/
 
 Dữ liệu sóng được tải về `data/e2e/<vùng>/` bằng `magnitude/e2e_fetch.py`; bộ dữ liệu SeisBench tải tự động vào `~/.seisbench`.
 
-## Chạy
 
-```
-python -m venv .venv && source .venv/bin/activate
-pip install -r magnitude/requirements.txt
-python -m unittest discover -s magnitude/tests
-python -m unittest discover -s shaking/tests
-python magnitude/e2e_selftest.py
-```
-
-Luồng (trên máy có GPU):
-
-```
-python magnitude/e2e_fetch.py --region ridgecrest
-python magnitude/train_magnitude.py --dataset AQ2009GM --epochs 40 --device cuda --out magnitude/outputs/magnitude/AQ2009GM_gauss
-python magnitude/e2e_magnitudes.py --run data/e2e/ridgecrest --magnitude-model magnitude/outputs/magnitude/AQ2009GM_gauss/model.pt --loc-source ref --p-source analyst --out magnitude/outputs/station/ridgecrest
-python magnitude/prep_tables.py --src magnitude/outputs/station/ridgecrest --out-prefix magnitude/outputs/tables/ridgecrest
-python magnitude/local_data_curve.py --source magnitude/outputs/magnitude/AQ2009GM_gauss/dev_predictions.csv --target magnitude/outputs/tables/ridgecrest_dl.csv --estimator dl --out magnitude/outputs/calibration/curve_ridgecrest
-python shaking/magnitude_to_shaking.py --events magnitude/outputs/calibration/transfer_ridgecrest/events.csv.gz --out magnitude/outputs/calibration/transfer_ridgecrest/shaking
-python results/make_tables.py
-```
