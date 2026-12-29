@@ -231,6 +231,13 @@ class MagnitudePredictor:
             return None
         return {"acceleration": "ACC", "velocity": "VEL", "displacement": "DISP"}.get(self.cfg.get("measurement"), "VEL")
 
+    def output_for(self, channel):
+        """Units for one channel. Mixed datasets (InstanceGM) hold accelerometer records in m/s^2 and
+        velocity records in m/s, so each sensor must be deconvolved to its own quantity."""
+        if self.response_output and self.cfg.get("measurement") == "velocity/acceleration":
+            return "ACC" if str(channel)[1:2] in ("N", "L", "G") else "VEL"
+        return self.response_output
+
     def station_window(self, st, p_time):
         """3 x window array (Z, N/1, E/2) at 100 Hz starting ``pre`` samples before p_time, or None."""
         fs = 100.0

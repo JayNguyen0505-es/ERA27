@@ -1,9 +1,8 @@
 """Figures for the group project report (PNG, 300 dpi).
 
-    python results/make_report_figures.py --phase3 ~/ERA27-work/phase3 \
-        --shaking ~/era-paper/511/outputs/calibration_final/AQ2009GM_gauss --out ~/Downloads/ERA/figures
+    python results/make_report_figures.py --shaking ~/era-paper/511/outputs/calibration_final/AQ2009GM_gauss --out ~/Downloads/ERA/figures
 
-Inputs: results/phase2/*.csv (this repository), the phase-3 output folder (local-data curves) and the
+Inputs: results/phase2/*.csv and results/review/*.csv (this repository), and the
 BSSA14 exceedance summaries of the phase-1 calibration runs.
 """
 
@@ -24,14 +23,15 @@ plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "
                      "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.spines.top": False,
                      "axes.spines.right": False, "savefig.dpi": 300, "savefig.bbox": "tight"})
 C = {"naive": "#c0392b", "const_mondrian_bc": "#1f77b4", "shared_conf": "#2ca02c", "static": "#7f7f7f",
-     "online": "#1f77b4", "AQ2009GM_gauss": "#1f77b4", "InstanceGM_gauss": "#d62728"}
+     "online": "#1f77b4", "AQ2009GM_gauss": "#1f77b4", "InstanceGM_gauss": "#d62728", "InstanceGM_units": "#d62728"}
 LABEL = {"naive": "Independent stations", "const_mondrian_bc": "Bias shift + width per k",
          "shared_conf": "Shared event error + conformal"}
 REGION = {"central_italy": "C. Italy 2016", "central_italy_hn": "C. Italy 2016 (HN)", "ridgecrest": "Ridgecrest 2019",
           "marche_2022": "Marche 2022", "marradi_2023": "Marradi 2023", "calipatria_2021": "Calipatria 2021",
           "kawerau_2023": "Kawerau 2023"}
 ORDER = list(REGION)
-MODEL = {"AQ2009GM_gauss": "AQ2009GM model", "InstanceGM_gauss": "InstanceGM model"}
+MODEL = {"AQ2009GM_gauss": "AQ2009GM model", "InstanceGM_gauss": "InstanceGM model",
+         "InstanceGM_units": "InstanceGM model"}
 KORDER = ["2", "3", "5", "10", "all"]
 
 
@@ -86,7 +86,7 @@ def fig_bias(cal, out):
     d = cal[(cal.kind == "transfer") & (cal.method == "naive") & (cal.k == "all")]
     fig, ax = plt.subplots(figsize=(7.0, 2.3))
     x = np.arange(len(ORDER))
-    for j, m in enumerate(["AQ2009GM_gauss", "InstanceGM_gauss"]):
+    for j, m in enumerate(["AQ2009GM_gauss", "InstanceGM_units"]):
         s = d[d.model == m].set_index("region").reindex(ORDER)["bias"]
         bars = ax.bar(x + (j - 0.5) * 0.36, s, width=0.34, color=C[m], label=MODEL[m])
         for xi, v in zip(x + (j - 0.5) * 0.36, s):
@@ -107,63 +107,48 @@ def fig_bias(cal, out):
     plt.close(fig)
 
 
-def fig_local_curve(phase3, out):
-    rows = []
-    for r in ORDER:
-        f = phase3 / "AQ2009GM_gauss" / r / "curve" / "curve.csv"
-        if f.exists():
-            c = pd.read_csv(f, dtype={"k": str})
-            rows.append(c.assign(region=r))
-    c = pd.concat(rows)
-    c = c[c.scheme.isin(["source_only", "target_only"]) & c["mode"].isin(["random", "all"]) & (c.k == "all")]
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.5))
-    cmap = plt.get_cmap("tab10")
-    s = c[c.method == "const_mondrian_bc"]
-    for i, r in enumerate(ORDER):
-        g = s[s.region == r].sort_values("n")
-        axes[0].plot(g["n"], g["coverage_mean"], marker="o", ms=2.8, lw=1.1, color=cmap(i), label=REGION[r])
-    axes[0].axhline(0.95, ls="--", lw=0.8, color="black")
-    axes[0].set_xlabel("local events used for calibration (N)")
-    axes[0].set_ylabel("coverage (all stations)")
-    axes[0].set_title("(a) bias shift + width per k, AQ2009GM model")
-    axes[0].set_xscale("symlog", linthresh=10)
-    axes[0].set_xticks([0, 10, 20, 30, 50, 100, 200], ["0", "10", "20", "30", "50", "100", "200"])
-    axes[0].set_ylim(0, 1.02)
-    axes[0].legend(frameon=False, fontsize=6.5, ncol=2, loc="lower right")
-    axes[0].grid(axis="y", lw=0.3, alpha=0.6)
-    for meth in ["const_mondrian_bc", "shared_conf"]:
-        g = c[c.method == meth].groupby("n")["interval_score_mean"].median()
-        axes[1].plot(g.index, g.values, marker="o", ms=3, lw=1.3, color=C[meth], label=LABEL[meth])
-    axes[1].set_xscale("symlog", linthresh=10)
-    axes[1].set_xticks([0, 10, 20, 30, 50, 100, 200], ["0", "10", "20", "30", "50", "100", "200"])
-    axes[1].set_xlabel("local events used for calibration (N)")
-    axes[1].set_ylabel("interval score (median of regions)")
-    axes[1].set_title("(b) interval score, lower is better")
-    axes[1].legend(frameon=False)
-    axes[1].grid(axis="y", lw=0.3, alpha=0.6)
+def fig_local_curve(curve, out):
+    c = curve[(curve.k == "all") & (curve.method == "const_mondrian_bc") & curve.scheme.isin(["source_only", "target_only"])
+              & (curve.n != 10)]
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7), sharey=True)
+    cmap, ticks = plt.get_cmap("tab10"), [0, 20, 30, 50, 100, 200]
+    for ax, title, sel in ((axes[0], "(a) first $N$ events of the sequence", c[c.rep == 0]),
+                           (axes[1], "(b) $N$ random events (mean of 19 draws)", c[(c.rep > 0) | (c.n == 0)])):
+        for i, r in enumerate(ORDER):
+            for m, ls in (("AQ2009GM_gauss", "-"), ("InstanceGM_units", ":")):
+                g = sel[(sel.region == r) & (sel.model == m)].groupby("n")["coverage"].mean()
+                if len(g):
+                    ax.plot([ticks.index(n) for n in g.index], g.values, marker="o", ms=2.6, lw=1.1, ls=ls, color=cmap(i),
+                            label=REGION[r] if ls == "-" else None)
+        ax.axhline(0.95, ls="--", lw=0.8, color="black")
+        ax.set_xticks(range(len(ticks)), [str(t) for t in ticks])
+        ax.set_xlabel("local calibration events $N$")
+        ax.set_title(title)
+        ax.grid(axis="y", lw=0.3, alpha=0.6)
+        ax.set_ylim(0, 1.03)
+    axes[0].set_ylabel("coverage, all stations")
+    axes[1].legend(frameon=False, fontsize=6.5, ncol=2, loc="lower right")
     fig.tight_layout()
     fig.savefig(out / "fig4_local_data_curve.png")
     plt.close(fig)
 
 
 def fig_online(onl, out):
-    d = onl[(onl.k == "all") & onl.method.isin(["static_static", "ewma_aci"])]
-    cfg = [(m, r) for m in ["AQ2009GM_gauss", "InstanceGM_gauss"] for r in ORDER
-           if not d[(d.model == m) & (d.region == r)].empty]
+    cfg = [(m, r) for m in ("AQ2009GM_gauss", "InstanceGM_units") for r in ORDER
+           if len(onl[(onl.model == m) & (onl.region == r)])]
     lab = [f"{REGION[r]} ({'AQ' if m.startswith('AQ') else 'Inst.'})" for m, r in cfg]
     x = np.arange(len(cfg))
-    get = lambda meth, col: [float(d[(d.model == m) & (d.region == r) & (d.method == meth)][col].iloc[0])  # noqa: E731
-                             for m, r in cfg]
+    names = [("static30", "static, first 30", "#b0b0b0"), ("static100", "static, first 100", "#6f6f6f"),
+             ("rolling100", "rolling, last 100", "#e08a1e"), ("ewma_aci", "EWMA + ACI", C["online"])]
     fig, axes = plt.subplots(2, 1, figsize=(7.0, 4.0), sharex=True)
-    for j, (meth, name) in enumerate([("static_static", "static, first 30 events"), ("ewma_aci", "online EWMA + ACI")]):
-        col = C["static"] if j == 0 else C["online"]
-        axes[0].bar(x + (j - 0.5) * 0.38, get(meth, "last_half_coverage"), width=0.36, color=col, label=name)
-        axes[1].bar(x + (j - 0.5) * 0.38, get(meth, "mean_width"), width=0.36, color=col)
+    for j, (meth, name, col) in enumerate(names):
+        s = onl[onl.method == meth].set_index(["model", "region"]).loc[cfg]
+        axes[0].plot(x + (j - 1.5) * 0.16, s["coverage"], "o", ms=4, color=col, label=name)
+        axes[1].bar(x + (j - 1.5) * 0.2, s["mean_width"], width=0.19, color=col)
     axes[0].axhline(0.95, ls="--", lw=0.8, color="black")
-    axes[0].set_ylim(0.75, 1.02)
-    axes[0].set_ylabel("coverage,\nlast half of sequence")
-    axes[0].legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
-    axes[1].set_ylabel("mean interval width\n(magnitude units)")
+    axes[0].set_ylabel("coverage")
+    axes[0].legend(frameon=False, ncol=4, loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    axes[1].set_ylabel("mean width\n(magnitude units)")
     axes[1].set_xticks(x, lab, fontsize=6.6, rotation=35, ha="right", rotation_mode="anchor")
     for ax in axes:
         ax.grid(axis="y", lw=0.3, alpha=0.6)
@@ -204,17 +189,18 @@ def fig_shaking(shaking, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--phase3", type=Path, required=True)
     p.add_argument("--shaking", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     cal = pd.read_csv(HERE / "phase2" / "calibration_by_k.csv", dtype={"k": str})
-    onl = pd.read_csv(HERE / "phase2" / "online.csv", dtype={"k": str})
+    regions = pd.read_csv(HERE / "review" / "calibration_regions.csv", dtype={"k": str})
+    curve = pd.read_csv(HERE / "review" / "local_curve.csv", dtype={"k": str})
+    onl = pd.read_csv(HERE / "review" / "online_ablation.csv")
     fig_pipeline(a.out)
     fig_coverage_k(cal, a.out)
-    fig_bias(cal, a.out)
-    fig_local_curve(a.phase3, a.out)
+    fig_bias(regions, a.out)
+    fig_local_curve(curve, a.out)
     fig_online(onl, a.out)
     fig_shaking(a.shaking, a.out)
     print("\n".join(sorted(p.name for p in a.out.glob("*.png"))))

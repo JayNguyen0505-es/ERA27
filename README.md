@@ -16,13 +16,14 @@ test sequences from Italy, California and New Zealand, each recorded by 20 stati
 - **Overconfidence grows with the number of stations.** When station errors are treated as independent,
   the nominal 95% interval contains the catalogue magnitude for 91% of the events with 2 stations, but for
   only 53% with all stations. About two thirds of the error is shared by all stations of an event.
-- **Bias in a new region.** Both models are biased in every test sequence (0.12 to 0.63 magnitude units),
-  with opposite signs for the two models. The bias comes from the magnitude scale of the training catalogue.
-- **About 20–30 local events are enough** to restore a coverage of 93–96% in most sequences.
-- **Online calibration** (an exponentially weighted bias and adaptive conformal inference, updated after
-  each event) keeps the coverage between 94% and 96% in all 12 model and region combinations, with intervals
-  up to 65% narrower than a single calibration on the first 30 events.
-- **Fine-tuning** the model on 30 local events is not more accurate than subtracting their mean error.
+- **Bias in a new region.** One model is too low in every test set (0.20 to 0.63 units), the other too high (0.12 to
+  0.28). On events common to both training datasets, the catalogue labels differ by 0.33 units, which explains much of
+  the first bias in Italy; the second comes from predictions compressed toward the middle of the magnitude range. On the
+  same velocity records, our waveform processing changes the predictions by only about 0.01 units.
+- **About 30 local events are a minimum, not a guarantee.** With all stations, coverage is at least 93% in 11 of 12
+  model and test-set combinations, but the intervals are wide because the width is then the largest calibration error.
+- **Updating with recent events works.** Recomputing the bias and width from the 100 most recent events keeps the
+  coverage between 94% and 96% in all 12 combinations. Adaptive conformal inference does not improve on this simple rule.
 - **Shaking estimates.** Without local calibration, about 10% of the PGA exceedance estimates in central Italy
   miss a hazard that the catalogue magnitude would have signalled; after calibration on 30 events, 0.06% or less.
 
@@ -53,14 +54,20 @@ ERA27/
 │   ├── prep_tables.py            keep one magnitude type, split tables by estimator
 │   ├── calibration_study.py      compare interval methods by number of stations k
 │   ├── local_data_curve.py       coverage against the number of local calibration events
-│   └── online_study.py           static vs online calibration along a sequence
+│   ├── online_study.py           static vs online calibration along a sequence
+│   ├── online_ablation.py        fixed, rolling and adaptive calibration on the same events
+│   ├── bias_diagnosis.py         causes of the bias: processing, catalogue labels, model transfer
+│   └── finetune_seed_summary.py  bias shift vs fine-tuning over three seeds
 ├── shaking/
 │   └── magnitude_to_shaking.py   magnitude interval -> BSSA14 -> probability of PGA exceedance
 ├── scripts/dgx/                  environment setup and job queues for the NVIDIA DGX Spark
 │   ├── guard.sh                  runs one job with a memory check and a single-GPU lock
 │   ├── run_phase2.sh             new regions, station tables, fine-tuning
-│   └── run_phase3.sh             all calibration studies
+│   ├── run_phase3.sh             all calibration studies
+│   ├── run_instance_units.sh     InstanceGM results with corrected accelerometer units
+│   └── run_review.sh             bias diagnosis, fine-tuning seeds
 ├── results/                      result tables, figures and summaries
+│   ├── review/                   corrected InstanceGM results, bias tests, updated calibrations (used in the report)
 │   ├── phase2/                   calibration by k, online study, fine-tuning comparison (CSV)
 │   └── make_report_figures.py    figures of the report
 ├── report/                       LaTeX report and its figures

@@ -1,5 +1,7 @@
 # Giai đoạn 2: 7 vùng, hiệu chỉnh theo chất lượng, cập nhật trực tuyến, fine-tune
 
+> Ghi chú 29/12/2026: các số InstanceGM trong file này dùng sai đơn vị cho trạm gia tốc, và một số kết luận (nguyên nhân độ lệch, lợi ích của ACI, fine-tuning) đã được sửa. Kết quả hiện hành nằm trong `results/review/`.
+
 Số liệu đọc từ `results/phase2/*.csv`. Hai mô hình: AQ2009GM (train trên dư chấn L'Aquila) và InstanceGM (Ý 2005–2020).
 Bảy vùng thử: miền Trung Ý 2016, miền Trung Ý chỉ máy gia tốc, Ridgecrest 2019, Marche 2022, Marradi 2023,
 Calipatria 2021, Kawerau 2023 (New Zealand, GeoNet). InstanceGM không được thử trên miền Trung Ý 2016 vì dữ liệu train có chứa năm đó.

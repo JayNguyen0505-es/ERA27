@@ -17,6 +17,7 @@ class WindowCollector:
         self.windows, self.distances = [], []
         self.cfg = predictor.cfg
         self.response_output = predictor.response_output
+        self.output_for = predictor.output_for
 
     def station_window(self, stream, p_time):
         return self.predictor.station_window(stream, p_time)

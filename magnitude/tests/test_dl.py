@@ -46,6 +46,17 @@ class FilterTests(unittest.TestCase):
         self.assertIn("EH HH", str(cm.exception))
 
 
+class UnitTests(unittest.TestCase):
+    def test_mixed_dataset_uses_sensor_units(self):
+        from dl.magnet import MagnitudePredictor
+
+        m = MagnitudePredictor.__new__(MagnitudePredictor)
+        m.cfg = {"physical_units": True, "measurement": "velocity/acceleration"}
+        self.assertEqual([m.output_for(c) for c in ("HNZ", "HHZ", "EHE")], ["ACC", "VEL", "VEL"])
+        m.cfg = {"physical_units": True, "measurement": "velocity"}
+        self.assertEqual(m.output_for("HNZ"), "VEL")
+
+
 class STALTATests(unittest.TestCase):
     def test_picks_synthetic_arrivals(self):
         from dl.stalta import STALTAPicker

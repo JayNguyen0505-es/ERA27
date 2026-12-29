@@ -113,12 +113,13 @@ def station_dl_magnitudes(predictor, st, inventory, ev, p_times, stations):
         if not len(sub):
             continue
         if out_units:
+            units = [predictor.output_for(tr.stats.channel) for tr in sub]  # outside the try: must not fail silently
             try:
                 sub.detrend("demean")
                 sub.taper(0.05)
-                for tr in sub:
+                for tr, unit in zip(sub, units):
                     fs = tr.stats.sampling_rate
-                    tr.remove_response(inventory=inventory, output=out_units,
+                    tr.remove_response(inventory=inventory, output=unit,
                                        pre_filt=(0.05, 0.1, 0.4 * fs, 0.45 * fs), water_level=60)
             except Exception:
                 continue

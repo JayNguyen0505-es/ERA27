@@ -1,5 +1,7 @@
 # Dự đoán độ lớn động đất đáng tin đến đâu?
 
+> Ghi chú 29/12/2026: các số InstanceGM trong file này dùng sai đơn vị cho trạm gia tốc, và một số kết luận (nguyên nhân độ lệch, lợi ích của ACI, fine-tuning) đã được sửa. Kết quả hiện hành nằm trong `results/review/`.
+
 Khi một hệ thống ước tính độ lớn động đất, nó có thể đưa ra cả một con số và một khoảng dự đoán quanh con số đó. Khoảng dự đoán danh định 95% được kỳ vọng chứa độ lớn ghi trong danh mục ở khoảng 95% số sự kiện tương tự. Nghiên cứu kiểm tra kỳ vọng này khi thay đổi số trạm đo và khi đưa mô hình sang một vùng mới. [Bảng độ phủ cùng miền](tables/T3_indomain.md)
 
 **Nhiều trạm có thể khiến hệ thống quá tự tin.** Nếu coi sai số của các trạm là độc lập, khoảng dự đoán hẹp đi khi có thêm trạm. Trên AQ2009GM, tỷ lệ khoảng chứa giá trị danh mục giảm từ 91,0% với hai trạm xuống 52,9% với toàn bộ trạm. Trên InstanceGM, tỷ lệ giảm từ 87,9% xuống 50,3%. Sai số có thể lặp lại ở nhiều trạm cùng ghi một trận động đất, nên việc thêm trạm chỉ giảm được một phần bất định. [Bảng độ phủ cùng miền](tables/T3_indomain.md) · [Bảng sai số chung](tables/T3_fit.md)

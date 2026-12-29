@@ -1,5 +1,7 @@
 # Bất định của độ lớn động đất khi ít trạm và khi chuyển vùng
 
+> Ghi chú 29/12/2026: các số InstanceGM trong file này dùng sai đơn vị cho trạm gia tốc, và một số kết luận (nguyên nhân độ lệch, lợi ích của ACI, fine-tuning) đã được sửa. Kết quả hiện hành nằm trong `results/review/`.
+
 ## Tóm tắt
 
 Khi xem sai số giữa các trạm là độc lập, khoảng dự đoán danh định 95% chỉ bao phủ 52,9% sự kiện của AQ2009GM và 50,3% của InstanceGM khi dùng toàn bộ trạm cùng miền. Mức quá tự tin tăng theo số trạm, còn thiên lệch khi chuyển vùng vẫn hiện diện ở InstanceGM dù mô hình được huấn luyện trên bộ dữ liệu lớn hơn. Đường cong hiệu chuẩn địa phương cho thấy khoảng 20–30 sự kiện đầu đã giúp phục hồi phần lớn độ phủ trong nhiều cấu hình mạng thưa. Marche vẫn thiếu độ phủ, phù hợp với khả năng sai số thay đổi theo thời gian trong chuỗi. So với baseline đã hiệu chỉnh thiên lệch và có độ rộng riêng theo số trạm, lợi ích bổ sung của thành phần sai số chung nhỏ và phụ thuộc vào mô hình. [T3_indomain.md](tables/T3_indomain.md) · [T4_transfer.md](tables/T4_transfer.md) · [T5_curve.md](tables/T5_curve.md) · [T5_gain.md](tables/T5_gain.md)
