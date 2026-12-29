@@ -208,6 +208,7 @@ def main(argv=None):
     p.add_argument("--stations-per-event", type=int, default=16, help="--loss event: max traces per event per batch")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--split-seed", type=int, default=0, help="keeps the event split fixed while --seed varies the training")
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
 
@@ -244,7 +245,7 @@ def main(argv=None):
     use_amp = physical if a.use_amplitude == "auto" else a.use_amplitude == "yes"
     if use_amp and not physical:
         print(f"warning: dataset unit is '{unit}': amplitude features mix instrument gains")
-    splits = split_dataset(ds, mode=a.split_mode, seed=a.seed)
+    splits = split_dataset(ds, mode=a.split_mode, seed=a.split_seed)
     print(f"{len(ds)} traces ({measurement}, {unit}); amplitude features: {use_amp}; "
           + ", ".join(f"{k} {len(v)}" for k, v in splits.items()))
     empty = [k for k, v in splits.items() if len(v) == 0]
