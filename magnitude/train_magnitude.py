@@ -212,6 +212,8 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
 
+    if str(a.device).startswith("cuda"):  # open the GPU before the long data loading, so a busy machine fails at once
+        torch.zeros(1, device=a.device)
     torch.manual_seed(a.seed)
     np.random.seed(a.seed)
     out = Path(a.out)

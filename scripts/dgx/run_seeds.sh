@@ -19,10 +19,10 @@ tables() {
 for s in 1 2; do
   for d in AQ2009GM InstanceGM; do
     m=${d}_s$s ep=40; [ $d = InstanceGM ] && ep=30
-    for try in 1 2 3; do
+    for try in $(seq 1 60); do
       [ -f "$MAG/$m/test_predictions.csv" ] && break
       G "sd_train_${m}_try$try" 40G python magnitude/train_magnitude.py --dataset $d --epochs $ep --device cuda --workers 6 --loss gaussian --seed $s --split-seed 0 --out $MAG/$m
-      [ -f "$MAG/$m/test_predictions.csv" ] || sleep 300
+      [ -f "$MAG/$m/test_predictions.csv" ] || sleep 60
     done
     if [ $d = AQ2009GM ]; then tables $m central_italy central_italy_hn ridgecrest marche_2022 marradi_2023 calipatria_2021 kawerau_2023 &
     else tables $m ridgecrest marche_2022 marradi_2023 calipatria_2021 kawerau_2023 & fi
