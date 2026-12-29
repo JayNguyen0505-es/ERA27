@@ -26,9 +26,6 @@ test sequences from Italy, California and New Zealand, each recorded by 20 stati
 - **Shaking estimates.** Without local calibration, about 10% of the PGA exceedance estimates in central Italy
   miss a hazard that the catalogue magnitude would have signalled; after calibration on 30 events, 0.06% or less.
 
-Details: [`report/main.tex`](report/main.tex) (full report),
-[`results/phase2/`](results/phase2) (result tables), [`docs/METHOD.md`](docs/METHOD.md) (method and code map).
-
 ## Repository structure
 
 ```
