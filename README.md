@@ -24,6 +24,8 @@ test sequences from Italy, California and New Zealand, each recorded by 20 stati
   model and test-set combinations, but the intervals are wide because the width is then the largest calibration error.
 - **Updating with recent events works.** Recomputing the bias and width from the 100 most recent events keeps the
   coverage between 94% and 96% in all 12 combinations. Adaptive conformal inference does not improve on this simple rule.
+- **Fine-tuning vs a bias shift.** Neither is consistently better with 30 local events; with 100, fine-tuning is
+  slightly better on average (event MAE 0.139 vs 0.147, three seeds).
 - **Shaking estimates.** Without local calibration, about 10% of the PGA exceedance estimates in central Italy
   miss a hazard that the catalogue magnitude would have signalled; after calibration on 30 events, 0.06% or less.
 
