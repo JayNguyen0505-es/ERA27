@@ -1,9 +1,8 @@
 """Figures for the group project report (PNG, 300 dpi).
 
-    python results/make_report_figures.py --shaking ~/era-paper/511/outputs/calibration_final/AQ2009GM_gauss --out ~/Downloads/ERA/figures
+    python results/make_report_figures.py --out ~/Downloads/ERA/figures
 
-Inputs: results/phase2/*.csv and results/review/*.csv (this repository), and the
-BSSA14 exceedance summaries of the phase-1 calibration runs.
+Inputs: results/phase2/*.csv and results/review/*.csv (this repository).
 """
 
 import argparse
@@ -42,7 +41,7 @@ def fig_pipeline(out):
     ax.axis("off")
     steps = [("Continuous\nwaveforms", "FDSN, 20 stations"), ("Phase\npicking", "PhaseNet"),
              ("Association\n+ location", "grid + Nelder-Mead"), ("Station\nmagnitudes", "ML (W-A) and DL"),
-             ("Event\nmagnitude\n+ interval", "k stations kept"), ("Calibration", "static / online"),
+             ("Event\nmagnitude\n+ interval", "k stations kept"), ("Calibration", "fixed / rolling"),
              ("PGA\nexceedance", "BSSA14")]
     w, gap = 12.0, 2.3
     for i, (name, sub) in enumerate(steps):
@@ -138,7 +137,7 @@ def fig_online(onl, out):
            if len(onl[(onl.model == m) & (onl.region == r)])]
     lab = [f"{REGION[r]} ({'AQ' if m.startswith('AQ') else 'Inst.'})" for m, r in cfg]
     x = np.arange(len(cfg))
-    names = [("static30", "static, first 30", "#b0b0b0"), ("static100", "static, first 100", "#6f6f6f"),
+    names = [("static30", "fixed, first 30", "#b0b0b0"), ("static100", "fixed, first 100", "#6f6f6f"),
              ("rolling100", "rolling, last 100", "#e08a1e"), ("ewma_aci", "EWMA + ACI", C["online"])]
     fig, axes = plt.subplots(2, 1, figsize=(7.0, 4.0), sharex=True)
     for j, (meth, name, col) in enumerate(names):
@@ -157,30 +156,21 @@ def fig_online(onl, out):
     plt.close(fig)
 
 
-def fig_shaking(shaking, out):
-    rows = []
-    for r in ["central_italy", "central_italy_hn", "ridgecrest", "marche_2022"]:
-        for kind in ["transfer", "fewshot30"]:
-            f = shaking / f"{kind}_{r}" / "shaking" / "exceedance_summary.csv"
-            if f.exists():
-                t = pd.read_csv(f)
-                t = t[(t.threshold == 0.1) & (t.Ms == 5.0) & (t.k.astype(str) == "all")]
-                rows.append(t.assign(region=r, kind=kind))
-    d = pd.concat(rows)
-    regs = [r for r in ["central_italy", "central_italy_hn", "ridgecrest", "marche_2022"] if r in set(d.region)]
-    fig, ax = plt.subplots(figsize=(4.6, 2.3))
-    x = np.arange(len(regs))
-    for j, (kind, meth, name, col) in enumerate([("transfer", "naive", "no local data, independent stations", C["naive"]),
-                                                 ("transfer", "const_mondrian_bc", "no local data, calibrated width",
-                                                  "#f0a35e"),
-                                                 ("fewshot30", "const_mondrian_bc", "30 local events, calibrated",
-                                                  C["const_mondrian_bc"])]):
-        v = [100 * float(d[(d.region == r) & (d.kind == kind) & (d.method == meth)]["missed_hazard"].iloc[0])
-             for r in regs]
+def fig_shaking(shake, out):
+    """All seven test sets, AQ2009GM model, last half of each sequence."""
+    d = shake[(shake.model == "AQ2009GM_gauss") & (shake.group == "all")]
+    fig, ax = plt.subplots(figsize=(6.2, 2.4))
+    x = np.arange(len(ORDER))
+    for j, (meth, name, col) in enumerate([("none", "no correction", C["naive"]),
+                                           ("shift", "constant shift, last 100 events", C["const_mondrian_bc"]),
+                                           ("line", "straight line, last 100 events", C["shared_conf"])]):
+        v = 100 * d[d.method == meth].set_index("region").loc[ORDER, "missed_hazard"].to_numpy()
         ax.bar(x + (j - 1) * 0.27, v, width=0.25, color=col, label=name)
-    ax.set_xticks(x, [REGION[r] for r in regs], fontsize=7.2)
+        for xi, u in zip(x + (j - 1) * 0.27, v):
+            ax.text(xi, u + 0.25, f"{u:.1f}", ha="center", va="bottom", fontsize=6)
+    ax.set_xticks(x, [REGION[r] for r in ORDER], fontsize=6.8)
     ax.set_ylabel("missed hazard (% of cases)")
-    ax.legend(frameon=False, fontsize=6.5)
+    ax.legend(frameon=False, fontsize=7, loc="upper center")
     ax.grid(axis="y", lw=0.3, alpha=0.6)
     fig.tight_layout()
     fig.savefig(out / "fig6_missed_hazard.png")
@@ -189,7 +179,6 @@ def fig_shaking(shaking, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--shaking", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
@@ -202,7 +191,7 @@ def main():
     fig_bias(regions, a.out)
     fig_local_curve(curve, a.out)
     fig_online(onl, a.out)
-    fig_shaking(a.shaking, a.out)
+    fig_shaking(pd.read_csv(HERE / "review" / "shaking_rolling.csv"), a.out)
     print("\n".join(sorted(p.name for p in a.out.glob("*.png"))))
 
 

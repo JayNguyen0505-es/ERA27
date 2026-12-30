@@ -18,18 +18,21 @@ test sequences from Italy, California and New Zealand, each recorded by 20 stati
   only 53% with all stations. About two thirds of the error is shared by all stations of an event.
 - **Bias in a new region.** One model is too low in every test set (0.20 to 0.63 units), the other too high (0.12 to
   0.28). On events common to both training datasets, the catalogue labels differ by 0.33 units, which explains much of
-  the first bias in Italy; the second comes from predictions compressed toward the middle of the magnitude range. On the
-  same velocity records, our waveform processing changes the predictions by only about 0.01 units.
+  the first bias in Italy. The second is consistent with predictions compressed toward the middle of the magnitude range,
+  but most of it remains unexplained. On the same velocity records, our waveform processing changes the predictions by only about 0.01 units.
 - **About 30 local events are a minimum, not a guarantee.** With all stations, coverage is at least 93% in 11 of 12
   model and test-set combinations, but the intervals are wide because the width is then the largest calibration error.
 - **Updating with recent events works.** Recomputing the bias and width from the 100 most recent events keeps the
   coverage between 94% and 96% in all 12 combinations. Adaptive conformal inference does not improve on this simple rule.
-- **Straight-line correction (exploratory).** Fitting a line instead of a constant shift on the last 100 events lowers
-  the event MAE from 0.137 to 0.117 and the bias of the largest 10% of events from -0.19 to -0.06.
+- **Straight-line correction.** Fitting a line instead of a constant shift on the last 100 events lowers
+  the event MAE from 0.137 to 0.117 (paired 95% interval of the change: -0.022 to -0.017) and the bias of the largest 10% of events from -0.19 to -0.06.
+  On three confirmation sequences (criterion fixed beforehand), the line had a lower MAE in 5 of 6 cases, with a mean
+  coverage of 95.4%. The gain came almost entirely from the InstanceGM model.
 - **Fine-tuning vs a bias shift.** Neither is consistently better with 30 local events; with 100, fine-tuning is
   slightly better on average (event MAE 0.139 vs 0.147, three seeds).
-- **Shaking estimates.** Without local calibration, about 10% of the PGA exceedance estimates in central Italy
-  miss a hazard that the catalogue magnitude would have signalled; after calibration on 30 events, 0.06% or less.
+- **Shaking estimates.** Without local calibration, the AQ2009GM model misses a hazard that the catalogue magnitude would
+  have signalled in up to 18% of cases (Kawerau) and 10% in central Italy. With a shift fitted on the last 100 events,
+  this falls to 0.5% or less in all seven test sets.
 
 ## Repository structure
 
@@ -94,6 +97,7 @@ All data are public and are not stored in this repository.
 | Marche, 9–11 Nov 2022; Marradi, 18–21 Sep 2023 | test | INGV FDSN |
 | Ridgecrest, 15–17 Jul 2019; Calipatria, 5–8 Jun 2021 | test | [SCEDC FDSN](https://service.scedc.caltech.edu/) |
 | Kawerau, 18–21 Mar 2023 (MLv labels) | test | [GeoNet FDSN](https://www.geonet.org.nz/data/access/FDSN) |
+| Parma, 7–10 Feb 2024; Lamont, 7–10 Aug 2024; Taupo, 30 Nov–3 Dec 2022 (MLv labels) | confirmation | INGV; SCEDC; GeoNet |
 
 `magnitude/e2e_fetch.py` downloads each region into `data/e2e/<region>/`; SeisBench downloads the training
 datasets into `~/.seisbench`. See [`docs/data_sources.md`](docs/data_sources.md) for the exact requests and
