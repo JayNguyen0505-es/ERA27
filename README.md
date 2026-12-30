@@ -5,9 +5,6 @@ This repository tests whether such intervals can be trusted when only a few stat
 and when a magnitude model is used in a region it was not trained on. It also measures how many local
 events are needed to calibrate the intervals in a new network.
 
-The work covers two parts of the USTH ERA project (VAST-Earthquake 4.0): item 5.1.1 (from waveforms to
-event magnitudes) and a downstream check for item 5.1.2 (ground-shaking estimates).
-
 ## Main results
 
 All results use public data: two deep-learning magnitude models trained on Italian datasets, and seven
