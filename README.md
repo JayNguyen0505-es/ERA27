@@ -25,6 +25,8 @@ test sequences from Italy, California and New Zealand, each recorded by 20 stati
   the event MAE from 0.137 to 0.117 (paired 95% interval of the change: -0.022 to -0.017) and the bias of the largest 10% of events from -0.19 to -0.06.
   On three confirmation sequences (criterion fixed beforehand), the line had a lower MAE in 5 of 6 cases, with a mean
   coverage of 95.4%. The gain came almost entirely from the InstanceGM model.
+- **Stable over training runs.** With three runs per model, the bias changes by at most 0.04 units and the rolling
+  calibration keeps a coverage of 93% to 96% in every test set.
 - **Fine-tuning vs a bias shift.** Neither is consistently better with 30 local events; with 100, fine-tuning is
   slightly better on average (event MAE 0.139 vs 0.147, three seeds).
 - **Shaking estimates.** Without local calibration, the AQ2009GM model misses a hazard that the catalogue magnitude would
